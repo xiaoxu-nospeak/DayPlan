@@ -1,0 +1,6 @@
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.calendar.CalendarViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.calendar.CalendarViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.ListViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.ListViewModel

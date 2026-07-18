@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget background -->
+    <color name="widget_bg">#FF1C1B1F</color>
+    <color name="widget_button_bg">#FF90CAF9</color>
+
+    <!-- Text colors -->
+    <color name="widget_title">#FF90CAF9</color>
+    <color name="widget_date">#FFB0B0B0</color>
+    <color name="widget_empty_text">#FFD0D0D0</color>
+    <color name="widget_button_text">#FF1C1B1F</color>
+    <color name="widget_task_text">#FFE0E0E0</color>
+
+    <!-- Priority dot colors -->
+    <color name="widget_priority_urgent">#FFEF9A9A</color>
+    <color name="widget_priority_high">#FFFFCC80</color>
+    <color name="widget_priority_medium">#FF90CAF9</color>
+    <color name="widget_priority_low">#FFA5D6A7</color>
+</resources>

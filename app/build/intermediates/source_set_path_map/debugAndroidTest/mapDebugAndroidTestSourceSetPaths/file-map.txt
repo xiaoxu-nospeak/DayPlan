@@ -1,0 +1,4 @@
+com.dayplan.app.test.app-androidTest-0 D:\workspace\DayPlan\app\build\generated\res\resValues\androidTest\debug
+com.dayplan.app.test.app-mergeDebugAndroidTestResources-1 D:\workspace\DayPlan\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\merged.dir
+com.dayplan.app.test.app-mergeDebugAndroidTestResources-2 D:\workspace\DayPlan\app\build\intermediates\incremental\debugAndroidTest\mergeDebugAndroidTestResources\stripped.dir
+com.dayplan.app.test.app-debugAndroidTest-3 D:\workspace\DayPlan\app\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources

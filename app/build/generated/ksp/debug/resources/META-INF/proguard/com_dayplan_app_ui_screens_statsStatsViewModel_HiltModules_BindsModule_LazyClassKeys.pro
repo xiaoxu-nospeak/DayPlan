@@ -1,0 +1,13 @@
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.calendar.CalendarViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.calendar.CalendarViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.ListViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.home.ListViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.pomodoro.PomodoroViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.pomodoro.PomodoroViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.settings.SettingsViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.settings.SettingsViewModel
+-keep,allowobfuscation,allowshrinking class com.dayplan.app.ui.screens.stats.StatsViewModel
