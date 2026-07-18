@@ -85,16 +85,18 @@ class TaskDetailViewModel @Inject constructor(
                     _isLoading.value = false
                 }
             } else {
+                val dueDateEpochDay = savedStateHandle.get<Long>("dueDate")
+                val initialListId = savedStateHandle.get<Long>("listId")
                 _task.value = Task(
                     id = 0,
                     title = "",
                     description = "",
                     isImportant = false,
                     priority = Priority.MEDIUM,
-                    dueDate = null,
+                    dueDate = dueDateEpochDay?.let { LocalDate.ofEpochDay(it) },
                     repeatType = RepeatType.NONE,
                     estimatedPomodoros = 1,
-                    listId = null,
+                    listId = initialListId,
                     createdAt = LocalDateTime.now()
                 )
                 _isEditing.value = true
@@ -177,7 +179,9 @@ class TaskDetailViewModel @Inject constructor(
             val updated = _subTasks.value.map { sub ->
                 if (sub.id == subTaskId) {
                     val toggled = sub.copy(isCompleted = !sub.isCompleted)
-                    taskRepository.updateSubTask(toggled)
+                    if (toggled.id != 0L) {
+                        taskRepository.updateSubTask(toggled)
+                    }
                     toggled
                 } else sub
             }

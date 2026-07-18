@@ -22,12 +22,17 @@ class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
-                val tasks = taskRepository.getAllTasks().first()
-                tasks.filter { 
-                    it.dueDate != null && it.status != com.dayplan.app.data.entity.TaskStatus.COMPLETED 
-                }.forEach { task ->
-                    reminderScheduler.scheduleReminder(context, task)
+                try {
+                    val tasks = taskRepository.getAllTasks().first()
+                    tasks.filter {
+                        it.dueDate != null && it.status != com.dayplan.app.data.entity.TaskStatus.COMPLETED
+                    }.forEach { task ->
+                        reminderScheduler.scheduleReminder(context, task)
+                    }
+                } finally {
+                    pendingResult.finish()
                 }
             }
         }

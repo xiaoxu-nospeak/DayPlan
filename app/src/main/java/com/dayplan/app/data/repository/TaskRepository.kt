@@ -10,6 +10,7 @@ import com.dayplan.app.data.dao.SubTaskProgress
 import com.dayplan.app.data.dao.TaskStatusCount
 import com.dayplan.app.data.entity.PomodoroSession
 import com.dayplan.app.data.entity.Priority
+import com.dayplan.app.data.entity.RepeatType
 import com.dayplan.app.data.entity.SubTask
 import com.dayplan.app.data.entity.Task
 import com.dayplan.app.data.entity.TaskList
@@ -17,7 +18,7 @@ import com.dayplan.app.data.entity.TaskStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -104,9 +105,72 @@ class TaskRepository @Inject constructor(
 
     suspend fun toggleTaskComplete(taskId: Long) {
         try {
+            // Read the current task state before toggling
+            val task = taskDao.getTaskByIdOnce(taskId) ?: return
+            val isCurrentlyCompleted = task.status == TaskStatus.COMPLETED
+
+            // Perform the toggle via DAO transaction
             taskDao.toggleTaskComplete(taskId)
+
+            // If task was NOT completed before (now becoming completed) and has a repeat type,
+            // create the next occurrence
+            if (!isCurrentlyCompleted && task.repeatType != RepeatType.NONE) {
+                createNextOccurrence(task)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to toggle task completion for id: $taskId", e)
+        }
+    }
+
+    /**
+     * Creates the next occurrence of a repeating task.
+     * The new task is a copy of the original with a fresh due date, pending status,
+     * and uncompleted subtasks.
+     */
+    suspend fun createNextOccurrence(task: Task) {
+        if (task.repeatType == RepeatType.NONE) return
+
+        val nextDueDate = calculateNextDueDate(task.dueDate ?: return, task.repeatType)
+
+        val nextTask = task.copy(
+            id = 0L, // Room will auto-generate a new ID
+            status = TaskStatus.PENDING,
+            completedAt = null,
+            completedPomodoros = 0,
+            dueDate = nextDueDate,
+            createdAt = LocalDateTime.now(),
+            updatedAt = LocalDateTime.now()
+        )
+
+        try {
+            val newTaskId = taskDao.insertTask(nextTask)
+
+            // Copy subtasks as uncompleted for the new occurrence
+            val subTasks = subTaskDao.getSubTasksForTask(task.id).first()
+            subTasks.forEach { sub ->
+                subTaskDao.insertSubTask(
+                    sub.copy(
+                        id = 0L,
+                        taskId = newTaskId,
+                        isCompleted = false
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to create next occurrence for task: ${task.id}", e)
+        }
+    }
+
+    /**
+     * Calculates the next due date based on the repeat type.
+     */
+    private fun calculateNextDueDate(currentDate: LocalDate, repeatType: RepeatType): LocalDate {
+        return when (repeatType) {
+            RepeatType.DAILY -> currentDate.plusDays(1)
+            RepeatType.WEEKLY -> currentDate.plusWeeks(1)
+            RepeatType.MONTHLY -> currentDate.plusMonths(1)
+            RepeatType.YEARLY -> currentDate.plusYears(1)
+            RepeatType.NONE -> currentDate
         }
     }
 
@@ -140,8 +204,11 @@ class TaskRepository @Inject constructor(
 
     fun getTasksCountByStatus(): Flow<List<TaskStatusCount>> = taskDao.getTasksCountByStatus()
 
-    fun getTasksCompletedInDateRange(start: Long, end: Long): Flow<List<Task>> =
-        taskDao.getTasksCompletedInDateRange(start, end)
+    fun getTasksCompletedInDateRange(start: Long, end: Long): Flow<List<Task>> {
+        val startStr = java.time.Instant.ofEpochMilli(start).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().toString()
+        val endStr = java.time.Instant.ofEpochMilli(end).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().toString()
+        return taskDao.getTasksCompletedInDateRange(startStr, endStr)
+    }
 
     fun getPomodoroStatsForDateRange(start: Long, end: Long): Flow<List<PomodoroStat>> =
         taskDao.getPomodoroStatsForDateRange(start, end)
@@ -235,7 +302,7 @@ class TaskRepository @Inject constructor(
     fun getSessionCountForToday(): Flow<Int> = flow {
         while (true) {
             val startOfDay = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            emitAll(pomodoroDao.getSessionCountForToday(startOfDay))
+            emit(pomodoroDao.getSessionCountForToday(startOfDay).first())
             delay(DATE_REFRESH_INTERVAL_MS)
         }
     }
@@ -243,7 +310,7 @@ class TaskRepository @Inject constructor(
     fun getTotalFocusTimeForToday(): Flow<Long> = flow {
         while (true) {
             val startOfDay = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            emitAll(pomodoroDao.getTotalFocusTimeForToday(startOfDay))
+            emit(pomodoroDao.getTotalFocusTimeForToday(startOfDay).first())
             delay(DATE_REFRESH_INTERVAL_MS)
         }
     }

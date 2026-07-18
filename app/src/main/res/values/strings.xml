@@ -215,4 +215,14 @@
     <string name="subtask_progress">%1$d/%2$d completed</string>
     <string name="subtask_progress_short">%1$d/%2$d</string>
     <string name="start_pomodoro_for_task">Start Focus</string>
+
+    <!-- v1.5 Foreground timer service -->
+    <string name="channel_pomodoro_timer_name">Timer Running</string>
+    <string name="channel_pomodoro_timer_desc">Shows the active pomodoro timer in the notification bar</string>
+    <string name="timer_notification_focus">Focus: %s remaining</string>
+    <string name="timer_notification_break">Break: %s remaining</string>
+    <string name="timer_action_pause">Pause</string>
+    <string name="timer_action_resume">Resume</string>
+    <string name="timer_action_skip">Skip</string>
+    <string name="timer_action_reset">Reset</string>
 </resources>

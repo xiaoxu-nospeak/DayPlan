@@ -131,6 +131,16 @@ fun SetupNavigation(navController: NavHostController) {
                 navArgument("taskId") {
                     type = NavType.LongType
                     defaultValue = -1L
+                },
+                navArgument("dueDate") {
+                    type = NavType.LongType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("listId") {
+                    type = NavType.LongType
+                    nullable = true
+                    defaultValue = null
                 }
             ),
             enterTransition = defaultEnterTransition,
@@ -164,7 +174,7 @@ fun SetupNavigation(navController: NavHostController) {
                     navController.navigate(Route.TaskDetail.createRoute(taskId))
                 },
                 onAddTask = { date ->
-                    navController.navigate(Route.TaskDetail.createRoute())
+                    navController.navigate(Route.TaskDetail.createRoute(dueDate = date.toEpochDay()))
                 },
                 onToggleComplete = { taskId ->
                     viewModel.toggleTaskComplete(taskId)
@@ -204,9 +214,7 @@ fun SetupNavigation(navController: NavHostController) {
             popEnterTransition = defaultPopEnterTransition,
             popExitTransition = defaultPopExitTransition
         ) {
-            StatisticsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
+            StatisticsScreen()
         }
 
         // Search Screen
@@ -222,6 +230,7 @@ fun SetupNavigation(navController: NavHostController) {
                 onTaskClick = { taskId ->
                     navController.navigate(Route.TaskDetail.createRoute(taskId))
                 },
+                onNavigateBack = { navController.popBackStack() },
                 viewModel = viewModel
             )
         }
@@ -234,9 +243,7 @@ fun SetupNavigation(navController: NavHostController) {
             popEnterTransition = defaultPopEnterTransition,
             popExitTransition = defaultPopExitTransition
         ) {
-            SettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
-            )
+            SettingsScreen()
         }
 
         // List View Screen
@@ -253,7 +260,7 @@ fun SetupNavigation(navController: NavHostController) {
             popEnterTransition = defaultPopEnterTransition,
             popExitTransition = defaultPopExitTransition
         ) { backStackEntry ->
-            val listId = backStackEntry.arguments?.getLong("listId") ?: 0L
+            val listId = backStackEntry.arguments?.getLong("listId") ?: -1L
             val viewModel: ListViewModel = hiltViewModel()
             ListScreen(
                 listId = listId,
@@ -262,7 +269,7 @@ fun SetupNavigation(navController: NavHostController) {
                 },
                 onNavigateBack = { navController.popBackStack() },
                 onAddTask = { listIdForTask ->
-                    navController.navigate(Route.TaskDetail.createRoute())
+                    navController.navigate(Route.TaskDetail.createRoute(listId = listIdForTask))
                 },
                 viewModel = viewModel
             )

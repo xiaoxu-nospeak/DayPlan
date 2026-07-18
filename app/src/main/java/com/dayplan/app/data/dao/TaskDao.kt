@@ -21,7 +21,7 @@ data class TaskStatusCount(
 )
 
 data class PomodoroStat(
-    @Embedded val task: Task?,
+    @Embedded val task: Task,
     val totalSessions: Int,
     val totalDuration: Long
 )
@@ -101,7 +101,7 @@ interface TaskDao {
     fun getTasksCountByStatus(): Flow<List<TaskStatusCount>>
 
     @Query("SELECT * FROM tasks WHERE completedAt IS NOT NULL AND completedAt BETWEEN :start AND :end ORDER BY completedAt DESC")
-    fun getTasksCompletedInDateRange(start: Long, end: Long): Flow<List<Task>>
+    fun getTasksCompletedInDateRange(start: String, end: String): Flow<List<Task>>
 
     @Query(
         """

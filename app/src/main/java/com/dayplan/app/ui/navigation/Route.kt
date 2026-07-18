@@ -3,8 +3,12 @@ package com.dayplan.app.ui.navigation
 sealed class Route(val route: String) {
     data object Home : Route("home")
     data object TaskDetail : Route("task_detail/{taskId}") {
-        fun createRoute(taskId: Long? = null): String {
-            return if (taskId != null) "task_detail/$taskId" else "task_detail/-1"
+        fun createRoute(taskId: Long? = null, dueDate: Long? = null, listId: Long? = null): String {
+            val base = if (taskId != null) "task_detail/$taskId" else "task_detail/-1"
+            val params = mutableListOf<String>()
+            dueDate?.let { params.add("dueDate=$it") }
+            listId?.let { params.add("listId=$it") }
+            return if (params.isEmpty()) base else "$base?${params.joinToString("&")}"
         }
     }
     data object Calendar : Route("calendar")

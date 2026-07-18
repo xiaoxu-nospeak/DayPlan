@@ -1,5 +1,6 @@
 package com.dayplan.app.ui.screens.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -34,13 +36,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,6 +60,7 @@ import com.dayplan.app.R
 import com.dayplan.app.ui.components.EmptyState
 import com.dayplan.app.ui.components.TaskItem
 import com.dayplan.app.ui.theme.DayPlanSpacing
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +73,7 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -141,14 +149,54 @@ fun HomeScreen(
                                 key = { "${sectionName}_${it.id}" }
                             ) { task ->
                                 val progress = uiState.subTaskProgress[task.id]
-                                TaskItem(
-                                    task = task,
-                                    onToggleComplete = { viewModel.toggleTaskComplete(task.id) },
-                                    onClick = { onTaskClick(task.id) },
-                                    subTaskTotal = progress?.first ?: 0,
-                                    subTaskCompleted = progress?.second ?: 0,
-                                    modifier = Modifier.fillMaxWidth()
+                                val deleteDismissState = rememberSwipeToDismissBoxState(
+                                    confirmValueChange = { value ->
+                                        if (value == SwipeToDismissBoxValue.StartToEnd) {
+                                            viewModel.deleteTask(task.id)
+                                            coroutineScope.launch {
+                                                val result = snackbarHostState.showSnackbar(
+                                                    message = "Task deleted",
+                                                    actionLabel = "Undo",
+                                                    withDismissAction = true
+                                                )
+                                                if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                                                    viewModel.undoDeleteTask()
+                                                }
+                                            }
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    }
                                 )
+                                SwipeToDismissBox(
+                                    state = deleteDismissState,
+                                    enableDismissFromEndToStart = false,
+                                    backgroundContent = {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(MaterialTheme.colorScheme.error)
+                                                .padding(horizontal = 20.dp),
+                                            contentAlignment = Alignment.CenterStart
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Delete",
+                                                tint = MaterialTheme.colorScheme.onError
+                                            )
+                                        }
+                                    }
+                                ) {
+                                    TaskItem(
+                                        task = task,
+                                        onToggleComplete = { viewModel.toggleTaskComplete(task.id) },
+                                        onClick = { onTaskClick(task.id) },
+                                        subTaskTotal = progress?.first ?: 0,
+                                        subTaskCompleted = progress?.second ?: 0,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }

@@ -147,7 +147,7 @@ class DataExporter @Inject constructor(
                 )
                 val taskId = repository.insertTask(task)
 
-                if (obj.has("subtasks")) {
+                if (taskId > 0 && obj.has("subtasks")) {
                     val subArray = obj.getJSONArray("subtasks")
                     for (j in 0 until subArray.length()) {
                         val sub = subArray.getJSONObject(j)
