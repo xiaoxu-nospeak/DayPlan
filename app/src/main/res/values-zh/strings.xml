@@ -43,6 +43,18 @@
     <string name="delete_list_message">\u786E\u5B9A\u8981\u5220\u9664\u6B64\u5217\u8868\u53CA\u5176\u6240\u6709\u4EFB\u52A1\u5417\uFF1F</string>
     <string name="list_fallback">\u5217\u8868</string>
     <string name="more_options">\u66F4\u591A\u9009\u9879</string>
+    <string name="collapse_options">\u6536\u8D77</string>
+    <string name="quick_action_schedule">\u5B89\u6392\u65F6\u95F4</string>
+    <string name="quick_date_today">\u4ECA\u5929</string>
+    <string name="quick_date_tomorrow">\u660E\u5929</string>
+    <string name="quick_date_next_week">\u4E0B\u5468</string>
+    <string name="quick_action_priority">\u4F18\u5148\u7EA7</string>
+    <string name="quick_action_move_to">\u79FB\u52A8\u5230\u5217\u8868</string>
+    <string name="quick_action_complete">\u6807\u8BB0\u5B8C\u6210</string>
+    <string name="duration_label">\u9884\u8BA1\u65F6\u957F</string>
+    <string name="no_duration">\u672A\u8BBE\u7F6E</string>
+    <string name="duration_hour_short">\u5C0F\u65F6</string>
+    <string name="duration_minute_short">\u5206\u949F</string>
     <string name="delete_list">\u5220\u9664\u5217\u8868</string>
     <string name="empty_list_title">\u6B64\u5217\u8868\u6682\u65E0\u4EFB\u52A1</string>
     <string name="empty_list_subtitle">\u70B9\u51FB + \u6DFB\u52A0\u4EFB\u52A1</string>
@@ -163,6 +175,10 @@
     <string name="this_week">\u672C\u5468</string>
     <string name="priority_distribution">\u4F18\u5148\u7EA7\u5206\u5E03</string>
     <string name="pomodoro_history">\u756A\u8304\u949F\u5386\u53F2</string>
+    <string name="stat_completed_tasks">\u4E2A\u4EFB\u52A1\u5DF2\u5B8C\u6210</string>
+    <string name="total_focus_short">\u4E13\u6CE8</string>
+    <string name="day_streak_short">\u8FDE\u7EED</string>
+    <string name="completion_short">\u5B8C\u6210</string>
 
     <!-- Priority Labels -->
     <string name="priority_low">\u4F4E</string>
@@ -185,6 +201,11 @@
     <string name="notification_pomodoro_done_title">\u756A\u8304\u949F\u5B8C\u6210\uFF01</string>
     <string name="notification_break_over_body">\u4F11\u606F\u7ED3\u675F\uFF0C\u5F00\u59CB\u4E0B\u4E00\u4E2A\u756A\u8304\u949F\u5427\uFF01\u5DF2\u5B8C\u6210 %d \u4E2A</string>
     <string name="notification_focus_done_body">\u4E13\u6CE8\u65F6\u95F4\u7ED3\u675F\uFF0C\u4F11\u606F\u4E00\u4E0B\u5427\uFF01\u5DF2\u5B8C\u6210 %d \u4E2A</string>
+    <string name="notification_action_complete">\u5B8C\u6210</string>
+    <string name="notification_action_snooze">\u63A8\u8FDF</string>
+    <string name="timer_notification_title_enhanced">%1$s - %2$s</string>
+    <string name="timer_notification_break_subtitle">\u597D\u597D\u4F11\u606F\u4E00\u4E0B</string>
+    <string name="timer_notification_focus_subtitle">\u4FDD\u6301\u4E13\u6CE8\uFF0C\u4F60\u53EF\u4EE5\u7684\uFF01</string>
     <string name="unknown_task">\u672A\u77E5\u4EFB\u52A1</string>
 
     <!-- Date Utils -->
@@ -224,4 +245,121 @@
     <string name="timer_action_resume">继续</string>
     <string name="timer_action_skip">跳过</string>
     <string name="timer_action_reset">重置</string>
+
+    <!-- v1.6 UI 优化 -->
+    <string name="dynamic_color_label">动态配色</string>
+    <string name="dynamic_color_desc">跟随系统壁纸颜色</string>
+    <string name="dynamic_color_enabled">已开启</string>
+    <string name="dynamic_color_disabled">已关闭</string>
+
+    <!-- v1.6 批量操作 -->
+    <string name="select_all">全选</string>
+    <string name="deselect_all">取消全选</string>
+    <string name="selected_count">已选 %d 项</string>
+    <string name="move_to_list">移动到列表</string>
+    <string name="delete_selected">删除所选</string>
+    <string name="batch_delete_confirm">确定删除 %d 个任务吗？</string>
+    <string name="batch_move_success">已移动 %d 个任务</string>
+    <string name="batch_delete_success">已删除 %d 个任务</string>
+
+    <!-- v1.6 拖拽排序 -->
+    <string name="drag_to_reorder">拖拽排序</string>
+
+    <!-- v1.6 Markdown -->
+    <string name="preview_markdown">预览</string>
+    <string name="edit_text">编辑</string>
+
+    <!-- v1.6 分组标题 -->
+    <string name="section_overdue">已逾期</string>
+    <string name="section_today">今天</string>
+    <string name="section_important">重要</string>
+
+    <!-- v1.7 标签 -->
+    <string name="tags_label">标签</string>
+    <string name="add_tag">添加标签</string>
+    <string name="create_tag">创建标签</string>
+    <string name="tag_name_hint">标签名称</string>
+    <string name="delete_tag">删除标签</string>
+    <string name="filter_by_tag">按标签筛选</string>
+
+    <!-- v1.7 附件 -->
+    <string name="attachments_label">附件</string>
+    <string name="add_attachment">添加附件</string>
+    <string name="delete_attachment">删除附件</string>
+    <string name="attachment_added">附件已添加</string>
+    <string name="attachment_deleted">附件已删除</string>
+
+    <!-- v1.7 模板 -->
+    <string name="templates_title">任务模板</string>
+    <string name="create_template">创建模板</string>
+    <string name="template_name_hint">模板名称</string>
+    <string name="use_template">使用模板</string>
+    <string name="delete_template">删除模板</string>
+    <string name="template_created">模板已创建</string>
+    <string name="no_templates">暂无模板</string>
+    <string name="no_templates_subtitle">创建模板以快速添加任务</string>
+
+    <!-- v1.7 习惯 -->
+    <string name="habits_title">习惯</string>
+    <string name="add_habit">添加习惯</string>
+    <string name="habit_name_hint">习惯名称</string>
+    <string name="delete_habit">删除习惯</string>
+    <string name="habit_frequency">频率</string>
+    <string name="habit_daily">每天</string>
+    <string name="habit_weekly">每周</string>
+    <string name="habit_streak">连续：%d 天</string>
+    <string name="habit_total_checkins">累计：%d 次打卡</string>
+    <string name="no_habits">暂无习惯</string>
+    <string name="no_habits_subtitle">开始养成好习惯吧</string>
+    <string name="checked_in">已打卡</string>
+    <string name="not_checked">未打卡</string>
+
+    <!-- v1.7 日历周视图 -->
+    <string name="calendar_week">周</string>
+    <string name="calendar_month">月</string>
+    <string name="calendar_day">\u65E5</string>
+    <string name="previous_week">上一周</string>
+    <string name="next_week">下一周</string>
+
+    <!-- v1.7 快捷方式 -->
+    <string name="shortcut_habits">习惯</string>
+    <string name="shortcut_habits_long">打开习惯追踪</string>
+
+    <!-- v1.8 系统分享 -->
+    <string name="share_receiver_title">从分享创建任务</string>
+    <string name="shared_task_default_title">分享的内容</string>
+    <string name="shared_attachments_count">%d 个附件</string>
+    <string name="share_empty_title">需要标题</string>
+    <string name="share_empty_title_message">需要输入标题，是否从内容自动生成？</string>
+
+    <!-- UI graphical redesign -->
+    <string name="full_edit">编辑</string>
+    <string name="section_overdue_short">逾期</string>
+    <string name="section_today_short">今日</string>
+    <string name="section_important_short">重要</string>
+    <string name="section_all_short">全部</string>
+    <string name="about_author_label">作者</string>
+    <string name="about_author_name">小徐不说话</string>
+    <string name="about_tech_stack_label">技术栈</string>
+    <string name="feedback_button">意见反馈</string>
+    <string name="feedback_subject_suffix">用户反馈</string>
+    <string name="feedback_choose_app">选择邮件应用发送反馈</string>
+    <string name="privacy_policy_title">隐私政策</string>
+
+    <!-- V1.5 习惯升级 -->
+    <string name="edit_habit">编辑习惯</string>
+    <string name="habit_archive">归档</string>
+    <string name="habit_restore">恢复</string>
+    <string name="habit_archived_section">已归档</string>
+    <string name="habit_color_label">颜色</string>
+    <string name="habit_icon_label">图标</string>
+    <string name="habit_today_progress">%1$d/%2$d</string>
+
+    <!-- V1.5 模板升级 -->
+    <string name="template_delete_confirm_title">删除模板</string>
+    <string name="template_delete_confirm_message">确定要删除"%1$s"吗？此操作不可撤销。</string>
+
+    <!-- V1.5 Widget -->
+    <string name="widget_today_progress">今日 %1$d/%2$d</string>
+    <string name="widget_empty_message">今日无待办，享受轻松一天 ☀</string>
 </resources>

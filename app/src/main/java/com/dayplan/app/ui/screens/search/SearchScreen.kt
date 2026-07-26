@@ -3,13 +3,9 @@ package com.dayplan.app.ui.screens.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -43,7 +39,9 @@ import com.dayplan.app.R
 import com.dayplan.app.data.entity.Priority
 import com.dayplan.app.data.entity.TaskStatus
 import com.dayplan.app.ui.components.EmptyState
-import com.dayplan.app.ui.components.TaskItem
+import com.dayplan.app.ui.components.PriorityDot
+import com.dayplan.app.ui.components.SearchResultCard
+import com.dayplan.app.ui.theme.DayPlanSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +81,7 @@ fun SearchScreen(
                 onValueChange = { viewModel.search(it) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = DayPlanSpacing.screenHorizontal, vertical = DayPlanSpacing.sm),
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = {
                     Icon(
@@ -134,15 +132,19 @@ fun SearchScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            horizontal = DayPlanSpacing.screenHorizontal,
+                            vertical = DayPlanSpacing.sm
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(DayPlanSpacing.xs)
                     ) {
                         items(
                             items = uiState.results,
                             key = { it.id }
                         ) { task ->
-                            TaskItem(
+                            SearchResultCard(
                                 task = task,
-                                onToggleComplete = { },
+                                listColor = null,
                                 onClick = { onTaskClick(task.id) }
                             )
                         }
@@ -166,10 +168,10 @@ private fun FilterChipsRow(
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = DayPlanSpacing.screenHorizontal, vertical = DayPlanSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(DayPlanSpacing.sm)
     ) {
-        // Priority filter chips
+        // Priority filter chip
         item {
             FilterChip(
                 selected = filters.priority != null,
@@ -186,7 +188,7 @@ private fun FilterChipsRow(
             )
         }
 
-        // Status filter chips
+        // Status filter chip
         item {
             FilterChip(
                 selected = filters.status != null,
@@ -214,7 +216,7 @@ private fun FilterChipsRow(
             }
         }
 
-        // Inline priority options
+        // Inline priority options with PriorityDot as leading icon
         if (showPriorityOptions) {
             items(Priority.entries) { priority ->
                 FilterChip(
@@ -227,6 +229,12 @@ private fun FilterChipsRow(
                     },
                     label = {
                         Text(priority.name.lowercase().replaceFirstChar { it.uppercase() })
+                    },
+                    leadingIcon = {
+                        PriorityDot(
+                            priority = priority,
+                            size = 8.dp
+                        )
                     }
                 )
             }

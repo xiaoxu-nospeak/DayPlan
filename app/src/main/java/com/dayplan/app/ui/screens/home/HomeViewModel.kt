@@ -3,6 +3,8 @@ package com.dayplan.app.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dayplan.app.data.dao.SubTaskProgress
+import com.dayplan.app.data.entity.Priority
+import com.dayplan.app.data.entity.SubTask
 import com.dayplan.app.data.entity.Task
 import com.dayplan.app.data.entity.TaskList
 import com.dayplan.app.data.entity.TaskStatus
@@ -13,7 +15,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
@@ -28,7 +32,9 @@ data class HomeUiState(
     val importantTasks: List<Task> = emptyList(),
     val tasksBySection: Map<String, List<Task>> = emptyMap(),
     val searchQuery: String = "",
-    val subTaskProgress: Map<Long, Pair<Int, Int>> = emptyMap()
+    val subTaskProgress: Map<Long, Pair<Int, Int>> = emptyMap(),
+    val selectedTaskIds: Set<Long> = emptySet(),
+    val isBatchMode: Boolean = false
 )
 
 @HiltViewModel
@@ -39,6 +45,7 @@ class HomeViewModel @Inject constructor(
     private val _selectedListId = MutableStateFlow<Long?>(null)
     private val _searchQuery = MutableStateFlow("")
     private val _isLoading = MutableStateFlow(true)
+    private val _selectedTaskIds = MutableStateFlow<Set<Long>>(emptySet())
 
     private var pendingDeleteTask: Task? = null
     private var pendingDeleteJob: Job? = null
@@ -53,13 +60,17 @@ class HomeViewModel @Inject constructor(
     private val subTaskProgressFlow: StateFlow<List<SubTaskProgress>> = taskRepository.getAllSubTaskProgress()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _expandedSubTasks = MutableStateFlow<Map<Long, List<SubTask>>>(emptyMap())
+    val expandedSubTasks: StateFlow<Map<Long, List<SubTask>>> = _expandedSubTasks
+
     val uiState: StateFlow<HomeUiState> = combine(
         allTasks,
         taskLists,
         _selectedListId,
         _isLoading,
         _searchQuery,
-        subTaskProgressFlow
+        subTaskProgressFlow,
+        _selectedTaskIds
     ) { values ->
         val tasks = values[0] as List<Task>
         val lists = values[1] as List<TaskList>
@@ -67,6 +78,7 @@ class HomeViewModel @Inject constructor(
         val isLoading = values[3] as Boolean
         val query = values[4] as String
         val subTaskProgressList = values[5] as List<SubTaskProgress>
+        val selectedIds = values[6] as Set<Long>
         val today = LocalDate.now()
         val filteredTasks = if (selectedListId == null) {
             tasks
@@ -88,11 +100,13 @@ class HomeViewModel @Inject constructor(
             task.status != TaskStatus.COMPLETED && task.isImportant
         }
 
+        val categorizedIds = (overdueTasks + todayTasks + importantTasks).map { it.id }.toSet()
+        val otherTasks = filteredTasks.filter { it.id !in categorizedIds }
         val tasksBySection = buildMap {
             if (overdueTasks.isNotEmpty()) put("Overdue", overdueTasks)
             if (todayTasks.isNotEmpty()) put("Today", todayTasks)
             if (importantTasks.isNotEmpty()) put("Important", importantTasks)
-            put("All Tasks", filteredTasks)
+            if (otherTasks.isNotEmpty()) put("All Tasks", otherTasks)
         }
 
         val subTaskProgress = subTaskProgressList.associate { it.taskId to Pair(it.total, it.completed) }
@@ -107,7 +121,9 @@ class HomeViewModel @Inject constructor(
             importantTasks = importantTasks,
             tasksBySection = tasksBySection,
             searchQuery = query,
-            subTaskProgress = subTaskProgress
+            subTaskProgress = subTaskProgress,
+            selectedTaskIds = selectedIds,
+            isBatchMode = selectedIds.isNotEmpty()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -123,6 +139,9 @@ class HomeViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
+            _isLoading.value = true
+            // Data is reactive (Room Flow); brief delay for visual feedback
+            kotlinx.coroutines.delay(300)
             _isLoading.value = false
         }
     }
@@ -130,6 +149,35 @@ class HomeViewModel @Inject constructor(
     fun toggleTaskComplete(taskId: Long) {
         viewModelScope.launch {
             taskRepository.toggleTaskComplete(taskId)
+        }
+    }
+
+    fun postponeTask(taskId: Long) {
+        viewModelScope.launch {
+            val task = allTasks.value.find { it.id == taskId } ?: return@launch
+            val tomorrow = LocalDate.now().plusDays(1)
+            taskRepository.updateTask(task.copy(dueDate = tomorrow, updatedAt = java.time.LocalDateTime.now()))
+        }
+    }
+
+    fun updateTaskPriority(taskId: Long, priority: Priority) {
+        viewModelScope.launch {
+            val task = allTasks.value.find { it.id == taskId } ?: return@launch
+            taskRepository.updateTask(task.copy(priority = priority, updatedAt = java.time.LocalDateTime.now()))
+        }
+    }
+
+    fun scheduleTaskToDate(taskId: Long, date: LocalDate) {
+        viewModelScope.launch {
+            val task = allTasks.value.find { it.id == taskId } ?: return@launch
+            taskRepository.updateTask(task.copy(dueDate = date, updatedAt = java.time.LocalDateTime.now()))
+        }
+    }
+
+    fun moveTaskToList(taskId: Long, listId: Long?) {
+        viewModelScope.launch {
+            val task = allTasks.value.find { it.id == taskId } ?: return@launch
+            taskRepository.updateTask(task.copy(listId = listId, updatedAt = java.time.LocalDateTime.now()))
         }
     }
 
@@ -167,5 +215,55 @@ class HomeViewModel @Inject constructor(
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun toggleTaskSelection(taskId: Long) {
+        _selectedTaskIds.update { current ->
+            if (taskId in current) current - taskId else current + taskId
+        }
+    }
+
+    fun selectAllTasks() {
+        _selectedTaskIds.value = uiState.value.tasks.map { it.id }.toSet()
+    }
+
+    fun clearSelection() {
+        _selectedTaskIds.value = emptySet()
+    }
+
+    fun batchDeleteTasks() {
+        viewModelScope.launch {
+            val ids = _selectedTaskIds.value.toList()
+            ids.forEach { taskRepository.deleteTaskById(it) }
+            _selectedTaskIds.value = emptySet()
+        }
+    }
+
+    fun batchMoveTasks(listId: Long?) {
+        viewModelScope.launch {
+            val ids = _selectedTaskIds.value.toList()
+            ids.forEach { id ->
+                val task = allTasks.value.find { it.id == id } ?: return@forEach
+                taskRepository.updateTask(task.copy(listId = listId))
+            }
+            _selectedTaskIds.value = emptySet()
+        }
+    }
+
+    fun loadSubTasksForTask(taskId: Long) {
+        viewModelScope.launch {
+            val subs = taskRepository.getSubTasksForTask(taskId).first()
+            _expandedSubTasks.update { it + (taskId to subs) }
+        }
+    }
+
+    fun toggleSubTask(taskId: Long, subTaskId: Long) {
+        viewModelScope.launch {
+            val subs = _expandedSubTasks.value[taskId] ?: return@launch
+            val sub = subs.find { it.id == subTaskId } ?: return@launch
+            taskRepository.toggleSubTaskCompletion(subTaskId, !sub.isCompleted)
+            val updated = taskRepository.getSubTasksForTask(taskId).first()
+            _expandedSubTasks.update { it + (taskId to updated) }
+        }
     }
 }

@@ -1,54 +1,70 @@
 [
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-xhdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-xhdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-xhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-xhdpi\\ic_launcher_round.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-hdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-hdpi\\ic_launcher_round.png"
+        "merged": "com.dayplan.app-debug-74:/drawable_widget_button_background.xml.flat",
+        "source": "com.dayplan.app-main-76:/drawable/widget_button_background.xml"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-xhdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-xhdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\xml_dayplan_widget_info.xml.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\xml\\dayplan_widget_info.xml"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-xxhdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-xxhdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-xxxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-xxxhdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\xml_dayplan_widget_info.xml.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\xml\\dayplan_widget_info.xml"
+        "merged": "com.dayplan.app-debug-74:/drawable_widget_circle_checked.xml.flat",
+        "source": "com.dayplan.app-main-76:/drawable/widget_circle_checked.xml"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-mdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-mdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-mdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-mdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\layout_glance_default_loading_layout.xml.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\layout\\glance_default_loading_layout.xml"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-xxxhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-xxxhdpi\\ic_launcher_round.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-xxxhdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-xxxhdpi\\ic_launcher_round.png"
+        "merged": "com.dayplan.app-debug-74:/drawable_widget_circle_unchecked.xml.flat",
+        "source": "com.dayplan.app-main-76:/drawable/widget_circle_unchecked.xml"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-mdpi_ic_launcher_round.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-mdpi\\ic_launcher_round.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-mdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-mdpi\\ic_launcher_round.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-xxhdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-xxhdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-hdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-hdpi\\ic_launcher.png"
     },
     {
-        "merged": "com.dayplan.app-debug-75:/xml_shortcuts.xml.flat",
-        "source": "com.dayplan.app-main-77:/xml/shortcuts.xml"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-xxhdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-xxhdpi\\ic_launcher_round.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-hdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-hdpi\\ic_launcher.png"
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-xhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-xhdpi\\ic_launcher.png"
     },
     {
-        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-75:\\mipmap-xxxhdpi_ic_launcher.png.flat",
-        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-77:\\mipmap-xxxhdpi\\ic_launcher.png"
+        "merged": "com.dayplan.app-debug-74:/drawable_widget_background.xml.flat",
+        "source": "com.dayplan.app-main-76:/drawable/widget_background.xml"
+    },
+    {
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-xxhdpi_ic_launcher.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-xxhdpi\\ic_launcher.png"
+    },
+    {
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\xml_shortcuts.xml.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\xml\\shortcuts.xml"
+    },
+    {
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\layout_glance_default_loading_layout.xml.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\layout\\glance_default_loading_layout.xml"
+    },
+    {
+        "merged": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-debug-74:\\mipmap-hdpi_ic_launcher_round.png.flat",
+        "source": "C:\\Users\\xuwen\\.gradle\\daemon\\8.9\\com.dayplan.app-main-76:\\mipmap-hdpi\\ic_launcher_round.png"
     }
 ]

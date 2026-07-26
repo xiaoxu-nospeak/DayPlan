@@ -2,7 +2,6 @@ package com.dayplan.app;
 
 import android.app.Activity;
 import android.app.Service;
-import android.content.Context;
 import android.view.View;
 import androidx.datastore.core.DataStore;
 import androidx.datastore.preferences.core.Preferences;
@@ -13,26 +12,49 @@ import androidx.hilt.work.WorkerFactoryModule_ProvideFactoryFactory;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 import androidx.work.ListenableWorker;
-import androidx.work.WorkerParameters;
 import com.dayplan.app.data.AppDatabase;
+import com.dayplan.app.data.dao.AttachmentDao;
+import com.dayplan.app.data.dao.HabitDao;
 import com.dayplan.app.data.dao.PomodoroDao;
 import com.dayplan.app.data.dao.SubTaskDao;
+import com.dayplan.app.data.dao.TagDao;
 import com.dayplan.app.data.dao.TaskDao;
 import com.dayplan.app.data.dao.TaskListDao;
+import com.dayplan.app.data.dao.TaskTemplateDao;
 import com.dayplan.app.data.di.DatabaseModule_ProvideAppDatabaseFactory;
+import com.dayplan.app.data.di.DatabaseModule_ProvideAttachmentDaoFactory;
 import com.dayplan.app.data.di.DatabaseModule_ProvideDataStoreFactory;
+import com.dayplan.app.data.di.DatabaseModule_ProvideHabitDaoFactory;
 import com.dayplan.app.data.di.DatabaseModule_ProvidePomodoroDaoFactory;
 import com.dayplan.app.data.di.DatabaseModule_ProvideSubTaskDaoFactory;
+import com.dayplan.app.data.di.DatabaseModule_ProvideTagDaoFactory;
 import com.dayplan.app.data.di.DatabaseModule_ProvideTaskDaoFactory;
 import com.dayplan.app.data.di.DatabaseModule_ProvideTaskListDaoFactory;
+import com.dayplan.app.data.di.DatabaseModule_ProvideTaskTemplateDaoFactory;
+import com.dayplan.app.data.repository.AttachmentRepository;
+import com.dayplan.app.data.repository.HabitRepository;
+import com.dayplan.app.data.repository.PomodoroRepository;
+import com.dayplan.app.data.repository.TagRepository;
 import com.dayplan.app.data.repository.TaskRepository;
+import com.dayplan.app.data.repository.TemplateRepository;
+import com.dayplan.app.receiver.BootReceiver;
+import com.dayplan.app.receiver.BootReceiver_MembersInjector;
 import com.dayplan.app.service.DataExporter;
-import com.dayplan.app.service.PomodoroWorker;
-import com.dayplan.app.service.PomodoroWorker_AssistedFactory;
+import com.dayplan.app.service.PomodoroService;
+import com.dayplan.app.service.PomodoroService_MembersInjector;
+import com.dayplan.app.service.ReminderScheduler;
+import com.dayplan.app.service.TaskActionReceiver;
+import com.dayplan.app.service.TaskActionReceiver_MembersInjector;
+import com.dayplan.app.ui.ShareReceiverActivity;
+import com.dayplan.app.ui.ShareReceiverActivity_MembersInjector;
 import com.dayplan.app.ui.screens.calendar.CalendarViewModel;
 import com.dayplan.app.ui.screens.calendar.CalendarViewModel_HiltModules;
 import com.dayplan.app.ui.screens.calendar.CalendarViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import com.dayplan.app.ui.screens.calendar.CalendarViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import com.dayplan.app.ui.screens.habits.HabitsViewModel;
+import com.dayplan.app.ui.screens.habits.HabitsViewModel_HiltModules;
+import com.dayplan.app.ui.screens.habits.HabitsViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
+import com.dayplan.app.ui.screens.habits.HabitsViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
 import com.dayplan.app.ui.screens.home.HomeViewModel;
 import com.dayplan.app.ui.screens.home.HomeViewModel_HiltModules;
 import com.dayplan.app.ui.screens.home.HomeViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
@@ -61,6 +83,10 @@ import com.dayplan.app.ui.screens.task.TaskDetailViewModel;
 import com.dayplan.app.ui.screens.task.TaskDetailViewModel_HiltModules;
 import com.dayplan.app.ui.screens.task.TaskDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import com.dayplan.app.ui.screens.task.TaskDetailViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import com.dayplan.app.ui.screens.templates.TemplatesViewModel;
+import com.dayplan.app.ui.screens.templates.TemplatesViewModel_HiltModules;
+import com.dayplan.app.ui.screens.templates.TemplatesViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
+import com.dayplan.app.ui.screens.templates.TemplatesViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
 import dagger.hilt.android.ActivityRetainedLifecycle;
 import dagger.hilt.android.ViewModelLifecycle;
 import dagger.hilt.android.internal.builders.ActivityComponentBuilder;
@@ -75,6 +101,7 @@ import dagger.hilt.android.internal.lifecycle.DefaultViewModelFactories_Internal
 import dagger.hilt.android.internal.managers.ActivityRetainedComponentManager_LifecycleModule_ProvideActivityRetainedLifecycleFactory;
 import dagger.hilt.android.internal.managers.SavedStateHandleHolder;
 import dagger.hilt.android.internal.modules.ApplicationContextModule;
+import dagger.hilt.android.internal.modules.ApplicationContextModule_ProvideApplicationFactory;
 import dagger.hilt.android.internal.modules.ApplicationContextModule_ProvideContextFactory;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.DoubleCheck;
@@ -82,7 +109,6 @@ import dagger.internal.LazyClassKeyMap;
 import dagger.internal.MapBuilder;
 import dagger.internal.Preconditions;
 import dagger.internal.Provider;
-import dagger.internal.SingleCheck;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -417,13 +443,18 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
     }
 
     @Override
+    public void injectShareReceiverActivity(ShareReceiverActivity shareReceiverActivity) {
+      injectShareReceiverActivity2(shareReceiverActivity);
+    }
+
+    @Override
     public DefaultViewModelFactories.InternalFactoryFactory getHiltInternalFactoryFactory() {
       return DefaultViewModelFactories_InternalFactoryFactory_Factory.newInstance(getViewModelKeys(), new ViewModelCBuilder(singletonCImpl, activityRetainedCImpl));
     }
 
     @Override
     public Map<Class<?>, Boolean> getViewModelKeys() {
-      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(8).put(CalendarViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, CalendarViewModel_HiltModules.KeyModule.provide()).put(HomeViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, HomeViewModel_HiltModules.KeyModule.provide()).put(ListViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, ListViewModel_HiltModules.KeyModule.provide()).put(PomodoroViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PomodoroViewModel_HiltModules.KeyModule.provide()).put(SearchViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SearchViewModel_HiltModules.KeyModule.provide()).put(SettingsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SettingsViewModel_HiltModules.KeyModule.provide()).put(StatsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, StatsViewModel_HiltModules.KeyModule.provide()).put(TaskDetailViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, TaskDetailViewModel_HiltModules.KeyModule.provide()).build());
+      return LazyClassKeyMap.<Boolean>of(MapBuilder.<String, Boolean>newMapBuilder(10).put(CalendarViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, CalendarViewModel_HiltModules.KeyModule.provide()).put(HabitsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, HabitsViewModel_HiltModules.KeyModule.provide()).put(HomeViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, HomeViewModel_HiltModules.KeyModule.provide()).put(ListViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, ListViewModel_HiltModules.KeyModule.provide()).put(PomodoroViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PomodoroViewModel_HiltModules.KeyModule.provide()).put(SearchViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SearchViewModel_HiltModules.KeyModule.provide()).put(SettingsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SettingsViewModel_HiltModules.KeyModule.provide()).put(StatsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, StatsViewModel_HiltModules.KeyModule.provide()).put(TaskDetailViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, TaskDetailViewModel_HiltModules.KeyModule.provide()).put(TemplatesViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, TemplatesViewModel_HiltModules.KeyModule.provide()).build());
     }
 
     @Override
@@ -445,6 +476,12 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
       MainActivity_MembersInjector.injectDataStore(instance, singletonCImpl.provideDataStoreProvider.get());
       return instance;
     }
+
+    private ShareReceiverActivity injectShareReceiverActivity2(ShareReceiverActivity instance2) {
+      ShareReceiverActivity_MembersInjector.injectTaskRepository(instance2, singletonCImpl.taskRepositoryProvider.get());
+      ShareReceiverActivity_MembersInjector.injectAttachmentRepository(instance2, singletonCImpl.attachmentRepositoryProvider.get());
+      return instance2;
+    }
   }
 
   private static final class ViewModelCImpl extends MainApplication_HiltComponents.ViewModelC {
@@ -457,6 +494,8 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
     private final ViewModelCImpl viewModelCImpl = this;
 
     private Provider<CalendarViewModel> calendarViewModelProvider;
+
+    private Provider<HabitsViewModel> habitsViewModelProvider;
 
     private Provider<HomeViewModel> homeViewModelProvider;
 
@@ -472,6 +511,8 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
 
     private Provider<TaskDetailViewModel> taskDetailViewModelProvider;
 
+    private Provider<TemplatesViewModel> templatesViewModelProvider;
+
     private ViewModelCImpl(SingletonCImpl singletonCImpl,
         ActivityRetainedCImpl activityRetainedCImpl, SavedStateHandle savedStateHandleParam,
         ViewModelLifecycle viewModelLifecycleParam) {
@@ -486,18 +527,20 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
     private void initialize(final SavedStateHandle savedStateHandleParam,
         final ViewModelLifecycle viewModelLifecycleParam) {
       this.calendarViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
-      this.homeViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
-      this.listViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
-      this.pomodoroViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
-      this.searchViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
-      this.settingsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 5);
-      this.statsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 6);
-      this.taskDetailViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 7);
+      this.habitsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
+      this.homeViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
+      this.listViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
+      this.pomodoroViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.searchViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 5);
+      this.settingsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 6);
+      this.statsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 7);
+      this.taskDetailViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 8);
+      this.templatesViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 9);
     }
 
     @Override
     public Map<Class<?>, javax.inject.Provider<ViewModel>> getHiltViewModelMap() {
-      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(8).put(CalendarViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) calendarViewModelProvider)).put(HomeViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) homeViewModelProvider)).put(ListViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) listViewModelProvider)).put(PomodoroViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) pomodoroViewModelProvider)).put(SearchViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) searchViewModelProvider)).put(SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) settingsViewModelProvider)).put(StatsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) statsViewModelProvider)).put(TaskDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) taskDetailViewModelProvider)).build());
+      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(MapBuilder.<String, javax.inject.Provider<ViewModel>>newMapBuilder(10).put(CalendarViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) calendarViewModelProvider)).put(HabitsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) habitsViewModelProvider)).put(HomeViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) homeViewModelProvider)).put(ListViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) listViewModelProvider)).put(PomodoroViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) pomodoroViewModelProvider)).put(SearchViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) searchViewModelProvider)).put(SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) settingsViewModelProvider)).put(StatsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) statsViewModelProvider)).put(TaskDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) taskDetailViewModelProvider)).put(TemplatesViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) templatesViewModelProvider)).build());
     }
 
     @Override
@@ -529,26 +572,32 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
           case 0: // com.dayplan.app.ui.screens.calendar.CalendarViewModel 
           return (T) new CalendarViewModel(singletonCImpl.taskRepositoryProvider.get());
 
-          case 1: // com.dayplan.app.ui.screens.home.HomeViewModel 
+          case 1: // com.dayplan.app.ui.screens.habits.HabitsViewModel 
+          return (T) new HabitsViewModel(singletonCImpl.habitRepositoryProvider.get());
+
+          case 2: // com.dayplan.app.ui.screens.home.HomeViewModel 
           return (T) new HomeViewModel(singletonCImpl.taskRepositoryProvider.get());
 
-          case 2: // com.dayplan.app.ui.screens.home.ListViewModel 
+          case 3: // com.dayplan.app.ui.screens.home.ListViewModel 
           return (T) new ListViewModel(viewModelCImpl.savedStateHandle, singletonCImpl.taskRepositoryProvider.get());
 
-          case 3: // com.dayplan.app.ui.screens.pomodoro.PomodoroViewModel 
-          return (T) new PomodoroViewModel(viewModelCImpl.savedStateHandle, singletonCImpl.taskRepositoryProvider.get());
+          case 4: // com.dayplan.app.ui.screens.pomodoro.PomodoroViewModel 
+          return (T) new PomodoroViewModel(ApplicationContextModule_ProvideApplicationFactory.provideApplication(singletonCImpl.applicationContextModule), viewModelCImpl.savedStateHandle, singletonCImpl.taskRepositoryProvider.get(), singletonCImpl.provideDataStoreProvider.get());
 
-          case 4: // com.dayplan.app.ui.screens.search.SearchViewModel 
+          case 5: // com.dayplan.app.ui.screens.search.SearchViewModel 
           return (T) new SearchViewModel(singletonCImpl.taskRepositoryProvider.get());
 
-          case 5: // com.dayplan.app.ui.screens.settings.SettingsViewModel 
+          case 6: // com.dayplan.app.ui.screens.settings.SettingsViewModel 
           return (T) new SettingsViewModel(singletonCImpl.provideDataStoreProvider.get(), singletonCImpl.dataExporterProvider.get());
 
-          case 6: // com.dayplan.app.ui.screens.stats.StatsViewModel 
-          return (T) new StatsViewModel(singletonCImpl.taskRepositoryProvider.get());
+          case 7: // com.dayplan.app.ui.screens.stats.StatsViewModel 
+          return (T) new StatsViewModel(singletonCImpl.taskRepositoryProvider.get(), singletonCImpl.pomodoroRepositoryProvider.get());
 
-          case 7: // com.dayplan.app.ui.screens.task.TaskDetailViewModel 
-          return (T) new TaskDetailViewModel(viewModelCImpl.savedStateHandle, singletonCImpl.taskRepositoryProvider.get());
+          case 8: // com.dayplan.app.ui.screens.task.TaskDetailViewModel 
+          return (T) new TaskDetailViewModel(viewModelCImpl.savedStateHandle, singletonCImpl.taskRepositoryProvider.get(), singletonCImpl.tagRepositoryProvider.get(), singletonCImpl.attachmentRepositoryProvider.get());
+
+          case 9: // com.dayplan.app.ui.screens.templates.TemplatesViewModel 
+          return (T) new TemplatesViewModel(singletonCImpl.taskRepositoryProvider.get(), singletonCImpl.templateRepositoryProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -623,12 +672,25 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
 
 
     }
+
+    @Override
+    public void injectPomodoroService(PomodoroService pomodoroService) {
+      injectPomodoroService2(pomodoroService);
+    }
+
+    private PomodoroService injectPomodoroService2(PomodoroService instance) {
+      PomodoroService_MembersInjector.injectTaskRepository(instance, singletonCImpl.taskRepositoryProvider.get());
+      PomodoroService_MembersInjector.injectPomodoroRepository(instance, singletonCImpl.pomodoroRepositoryProvider.get());
+      return instance;
+    }
   }
 
   private static final class SingletonCImpl extends MainApplication_HiltComponents.SingletonC {
     private final ApplicationContextModule applicationContextModule;
 
     private final SingletonCImpl singletonCImpl = this;
+
+    private Provider<ReminderScheduler> reminderSchedulerProvider;
 
     private Provider<AppDatabase> provideAppDatabaseProvider;
 
@@ -638,15 +700,31 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
 
     private Provider<SubTaskDao> provideSubTaskDaoProvider;
 
-    private Provider<PomodoroDao> providePomodoroDaoProvider;
-
     private Provider<TaskRepository> taskRepositoryProvider;
-
-    private Provider<PomodoroWorker_AssistedFactory> pomodoroWorker_AssistedFactoryProvider;
 
     private Provider<DataStore<Preferences>> provideDataStoreProvider;
 
+    private Provider<AttachmentDao> provideAttachmentDaoProvider;
+
+    private Provider<AttachmentRepository> attachmentRepositoryProvider;
+
+    private Provider<HabitDao> provideHabitDaoProvider;
+
+    private Provider<HabitRepository> habitRepositoryProvider;
+
     private Provider<DataExporter> dataExporterProvider;
+
+    private Provider<PomodoroDao> providePomodoroDaoProvider;
+
+    private Provider<PomodoroRepository> pomodoroRepositoryProvider;
+
+    private Provider<TagDao> provideTagDaoProvider;
+
+    private Provider<TagRepository> tagRepositoryProvider;
+
+    private Provider<TaskTemplateDao> provideTaskTemplateDaoProvider;
+
+    private Provider<TemplateRepository> templateRepositoryProvider;
 
     private SingletonCImpl(ApplicationContextModule applicationContextModuleParam) {
       this.applicationContextModule = applicationContextModuleParam;
@@ -654,31 +732,45 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
 
     }
 
-    private Map<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>> mapOfStringAndProviderOfWorkerAssistedFactoryOf(
-        ) {
-      return Collections.<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>>singletonMap("com.dayplan.app.service.PomodoroWorker", ((Provider) pomodoroWorker_AssistedFactoryProvider));
-    }
-
     private HiltWorkerFactory hiltWorkerFactory() {
-      return WorkerFactoryModule_ProvideFactoryFactory.provideFactory(mapOfStringAndProviderOfWorkerAssistedFactoryOf());
+      return WorkerFactoryModule_ProvideFactoryFactory.provideFactory(Collections.<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>>emptyMap());
     }
 
     @SuppressWarnings("unchecked")
     private void initialize(final ApplicationContextModule applicationContextModuleParam) {
+      this.reminderSchedulerProvider = DoubleCheck.provider(new SwitchingProvider<ReminderScheduler>(singletonCImpl, 0));
       this.provideAppDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AppDatabase>(singletonCImpl, 3));
       this.provideTaskDaoProvider = DoubleCheck.provider(new SwitchingProvider<TaskDao>(singletonCImpl, 2));
       this.provideTaskListDaoProvider = DoubleCheck.provider(new SwitchingProvider<TaskListDao>(singletonCImpl, 4));
       this.provideSubTaskDaoProvider = DoubleCheck.provider(new SwitchingProvider<SubTaskDao>(singletonCImpl, 5));
-      this.providePomodoroDaoProvider = DoubleCheck.provider(new SwitchingProvider<PomodoroDao>(singletonCImpl, 6));
       this.taskRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<TaskRepository>(singletonCImpl, 1));
-      this.pomodoroWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<PomodoroWorker_AssistedFactory>(singletonCImpl, 0));
-      this.provideDataStoreProvider = DoubleCheck.provider(new SwitchingProvider<DataStore<Preferences>>(singletonCImpl, 7));
-      this.dataExporterProvider = DoubleCheck.provider(new SwitchingProvider<DataExporter>(singletonCImpl, 8));
+      this.provideDataStoreProvider = DoubleCheck.provider(new SwitchingProvider<DataStore<Preferences>>(singletonCImpl, 6));
+      this.provideAttachmentDaoProvider = DoubleCheck.provider(new SwitchingProvider<AttachmentDao>(singletonCImpl, 8));
+      this.attachmentRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<AttachmentRepository>(singletonCImpl, 7));
+      this.provideHabitDaoProvider = DoubleCheck.provider(new SwitchingProvider<HabitDao>(singletonCImpl, 10));
+      this.habitRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<HabitRepository>(singletonCImpl, 9));
+      this.dataExporterProvider = DoubleCheck.provider(new SwitchingProvider<DataExporter>(singletonCImpl, 11));
+      this.providePomodoroDaoProvider = DoubleCheck.provider(new SwitchingProvider<PomodoroDao>(singletonCImpl, 13));
+      this.pomodoroRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<PomodoroRepository>(singletonCImpl, 12));
+      this.provideTagDaoProvider = DoubleCheck.provider(new SwitchingProvider<TagDao>(singletonCImpl, 15));
+      this.tagRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<TagRepository>(singletonCImpl, 14));
+      this.provideTaskTemplateDaoProvider = DoubleCheck.provider(new SwitchingProvider<TaskTemplateDao>(singletonCImpl, 17));
+      this.templateRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<TemplateRepository>(singletonCImpl, 16));
     }
 
     @Override
     public void injectMainApplication(MainApplication mainApplication) {
       injectMainApplication2(mainApplication);
+    }
+
+    @Override
+    public void injectBootReceiver(BootReceiver bootReceiver) {
+      injectBootReceiver2(bootReceiver);
+    }
+
+    @Override
+    public void injectTaskActionReceiver(TaskActionReceiver taskActionReceiver) {
+      injectTaskActionReceiver2(taskActionReceiver);
     }
 
     @Override
@@ -706,6 +798,18 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
       return instance;
     }
 
+    private BootReceiver injectBootReceiver2(BootReceiver instance2) {
+      BootReceiver_MembersInjector.injectReminderScheduler(instance2, reminderSchedulerProvider.get());
+      BootReceiver_MembersInjector.injectTaskRepository(instance2, taskRepositoryProvider.get());
+      return instance2;
+    }
+
+    private TaskActionReceiver injectTaskActionReceiver2(TaskActionReceiver instance3) {
+      TaskActionReceiver_MembersInjector.injectTaskRepository(instance3, taskRepositoryProvider.get());
+      TaskActionReceiver_MembersInjector.injectReminderScheduler(instance3, reminderSchedulerProvider.get());
+      return instance3;
+    }
+
     private static final class SwitchingProvider<T> implements Provider<T> {
       private final SingletonCImpl singletonCImpl;
 
@@ -720,16 +824,11 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
       @Override
       public T get() {
         switch (id) {
-          case 0: // com.dayplan.app.service.PomodoroWorker_AssistedFactory 
-          return (T) new PomodoroWorker_AssistedFactory() {
-            @Override
-            public PomodoroWorker create(Context appContext, WorkerParameters workerParams) {
-              return new PomodoroWorker(appContext, workerParams, singletonCImpl.taskRepositoryProvider.get());
-            }
-          };
+          case 0: // com.dayplan.app.service.ReminderScheduler 
+          return (T) new ReminderScheduler();
 
           case 1: // com.dayplan.app.data.repository.TaskRepository 
-          return (T) new TaskRepository(singletonCImpl.provideTaskDaoProvider.get(), singletonCImpl.provideTaskListDaoProvider.get(), singletonCImpl.provideSubTaskDaoProvider.get(), singletonCImpl.providePomodoroDaoProvider.get());
+          return (T) new TaskRepository(singletonCImpl.provideTaskDaoProvider.get(), singletonCImpl.provideTaskListDaoProvider.get(), singletonCImpl.provideSubTaskDaoProvider.get());
 
           case 2: // com.dayplan.app.data.dao.TaskDao 
           return (T) DatabaseModule_ProvideTaskDaoFactory.provideTaskDao(singletonCImpl.provideAppDatabaseProvider.get());
@@ -743,14 +842,41 @@ public final class DaggerMainApplication_HiltComponents_SingletonC {
           case 5: // com.dayplan.app.data.dao.SubTaskDao 
           return (T) DatabaseModule_ProvideSubTaskDaoFactory.provideSubTaskDao(singletonCImpl.provideAppDatabaseProvider.get());
 
-          case 6: // com.dayplan.app.data.dao.PomodoroDao 
-          return (T) DatabaseModule_ProvidePomodoroDaoFactory.providePomodoroDao(singletonCImpl.provideAppDatabaseProvider.get());
-
-          case 7: // androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> 
+          case 6: // androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences> 
           return (T) DatabaseModule_ProvideDataStoreFactory.provideDataStore(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 8: // com.dayplan.app.service.DataExporter 
+          case 7: // com.dayplan.app.data.repository.AttachmentRepository 
+          return (T) new AttachmentRepository(singletonCImpl.provideAttachmentDaoProvider.get());
+
+          case 8: // com.dayplan.app.data.dao.AttachmentDao 
+          return (T) DatabaseModule_ProvideAttachmentDaoFactory.provideAttachmentDao(singletonCImpl.provideAppDatabaseProvider.get());
+
+          case 9: // com.dayplan.app.data.repository.HabitRepository 
+          return (T) new HabitRepository(singletonCImpl.provideHabitDaoProvider.get());
+
+          case 10: // com.dayplan.app.data.dao.HabitDao 
+          return (T) DatabaseModule_ProvideHabitDaoFactory.provideHabitDao(singletonCImpl.provideAppDatabaseProvider.get());
+
+          case 11: // com.dayplan.app.service.DataExporter 
           return (T) new DataExporter(singletonCImpl.taskRepositoryProvider.get());
+
+          case 12: // com.dayplan.app.data.repository.PomodoroRepository 
+          return (T) new PomodoroRepository(singletonCImpl.providePomodoroDaoProvider.get());
+
+          case 13: // com.dayplan.app.data.dao.PomodoroDao 
+          return (T) DatabaseModule_ProvidePomodoroDaoFactory.providePomodoroDao(singletonCImpl.provideAppDatabaseProvider.get());
+
+          case 14: // com.dayplan.app.data.repository.TagRepository 
+          return (T) new TagRepository(singletonCImpl.provideTagDaoProvider.get());
+
+          case 15: // com.dayplan.app.data.dao.TagDao 
+          return (T) DatabaseModule_ProvideTagDaoFactory.provideTagDao(singletonCImpl.provideAppDatabaseProvider.get());
+
+          case 16: // com.dayplan.app.data.repository.TemplateRepository 
+          return (T) new TemplateRepository(singletonCImpl.provideTaskTemplateDaoProvider.get());
+
+          case 17: // com.dayplan.app.data.dao.TaskTemplateDao 
+          return (T) DatabaseModule_ProvideTaskTemplateDaoFactory.provideTaskTemplateDao(singletonCImpl.provideAppDatabaseProvider.get());
 
           default: throw new AssertionError(id);
         }

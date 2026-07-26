@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Widget background -->
-    <color name="widget_bg">#FFF5F5F5</color>
-    <color name="widget_button_bg">#FF1565C0</color>
+    <color name="widget_bg">#FFFEFBFF</color>
+    <color name="widget_button_bg">#FFE8DEF8</color>
+
+    <!-- Widget accent and interactive -->
+    <color name="widget_accent">#FF6750A4</color>
+    <color name="widget_track">#FFE6E0E9</color>
+    <color name="widget_circle_bg">#FFE6E0E9</color>
 
     <!-- Text colors -->
-    <color name="widget_title">#FF1565C0</color>
-    <color name="widget_date">#FF757575</color>
-    <color name="widget_empty_text">#FF424242</color>
-    <color name="widget_button_text">#FFFFFFFF</color>
-    <color name="widget_task_text">#FF212121</color>
+    <color name="widget_title">#FF6750A4</color>
+    <color name="widget_date">#FF79747E</color>
+    <color name="widget_empty_text">#FF79747E</color>
+    <color name="widget_button_text">#FF6750A4</color>
+    <color name="widget_task_text">#FF1C1B1F</color>
+    <color name="widget_text_secondary">#FF79747E</color>
 
-    <!-- Priority dot colors -->
-    <color name="widget_priority_urgent">#FFD32F2F</color>
-    <color name="widget_priority_high">#FFE53935</color>
-    <color name="widget_priority_medium">#FF1565C0</color>
-    <color name="widget_priority_low">#FF757575</color>
+    <!-- Priority colors -->
+    <color name="widget_priority_urgent">#FFB3261E</color>
+    <color name="widget_priority_high">#FFFF8A65</color>
+    <color name="widget_priority_medium">#FFFFD54F</color>
+    <color name="widget_priority_low">#FF81C784</color>
 </resources>

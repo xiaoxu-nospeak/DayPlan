@@ -13,25 +13,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.PendingActions
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -48,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dayplan.app.R
@@ -83,34 +79,27 @@ fun StatisticsScreen(
         ) {
             item {
                 Spacer(modifier = Modifier.height(8.dp))
-                PeriodSelector(
+                // Hero section: big number + micro cards
+                HeroCard(
+                    completedTasks = uiState.completedTasks,
+                    previousPeriodCompleted = uiState.previousPeriodCompleted,
+                    totalFocusMinutes = uiState.pomodoroStats.totalFocusMinutes,
+                    streakDays = uiState.streakDays,
+                    completionRate = uiState.completionRate,
+                    selectedPeriod = uiState.selectedPeriod
+                )
+            }
+
+            item {
+                // Period selector as segmented buttons
+                PeriodSegmentedSelector(
                     selectedPeriod = uiState.selectedPeriod,
                     onPeriodSelected = { viewModel.setPeriod(it) }
                 )
             }
 
             item {
-                OverviewCard(
-                    totalTasks = uiState.totalTasks,
-                    completedTasks = uiState.completedTasks,
-                    completionRate = uiState.completionRate
-                )
-            }
-
-            item {
-                ProductivityCard(
-                    todaySessions = uiState.pomodoroStats.todaySessions,
-                    totalFocusMinutes = uiState.pomodoroStats.totalFocusMinutes,
-                    streakDays = uiState.streakDays
-                )
-            }
-
-            item {
                 WeeklyChartCard(weeklyCompletion = uiState.weeklyCompletion)
-            }
-
-            item {
-                PomodoroHistoryCard(dailyPomodoros = uiState.dailyPomodoros)
             }
 
             item {
@@ -123,203 +112,101 @@ fun StatisticsScreen(
 }
 
 @Composable
-private fun PeriodSelector(
-    selectedPeriod: StatsPeriod,
-    onPeriodSelected: (StatsPeriod) -> Unit
-) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(DayPlanSpacing.sm)
-    ) {
-        items(StatsPeriod.entries) { period ->
-            FilterChip(
-                selected = period == selectedPeriod,
-                onClick = { onPeriodSelected(period) },
-                label = {
-                    Text(
-                        when (period) {
-                            StatsPeriod.WEEK -> stringResource(R.string.period_week)
-                            StatsPeriod.MONTH -> stringResource(R.string.period_month)
-                            StatsPeriod.ALL -> stringResource(R.string.period_all)
-                        }
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun OverviewCard(
-    totalTasks: Int,
+private fun HeroCard(
     completedTasks: Int,
-    completionRate: Float
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.BarChart,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.overview_label),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Spacer(modifier = Modifier.height(20.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(88.dp)
-                ) {
-                    CircularProgressIndicator(
-                        progress = { completionRate },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        strokeWidth = 8.dp
-                    )
-                    Text(
-                        text = "${(completionRate * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Spacer(modifier = Modifier.width(20.dp))
-                Column {
-                    StatRow(
-                        icon = Icons.Filled.Assignment,
-                        iconTint = MaterialTheme.colorScheme.primary,
-                        label = stringResource(R.string.total_tasks),
-                        value = "$totalTasks"
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    StatRow(
-                        icon = Icons.Filled.CheckCircle,
-                        iconTint = priorityColor("low"),
-                        label = stringResource(R.string.stat_completed),
-                        value = "$completedTasks"
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    StatRow(
-                        icon = Icons.Filled.PendingActions,
-                        iconTint = priorityColor("high"),
-                        label = stringResource(R.string.stat_in_progress),
-                        value = "${totalTasks - completedTasks}"
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
-    label: String,
-    value: String
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun ProductivityCard(
-    todaySessions: Int,
+    previousPeriodCompleted: Int,
     totalFocusMinutes: Int,
-    streakDays: Int
+    streakDays: Int,
+    completionRate: Float,
+    selectedPeriod: StatsPeriod
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = MaterialTheme.colorScheme.primaryContainer
         )
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+            // Left: big number + trend
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Timer,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.productivity_label),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = when (selectedPeriod) {
+                        StatsPeriod.WEEK -> stringResource(R.string.this_week)
+                        StatsPeriod.MONTH -> stringResource(R.string.period_month)
+                        StatsPeriod.ALL -> stringResource(R.string.period_all)
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "$completedTasks",
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.stat_completed_tasks),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                )
+                // Trend indicator
+                if (selectedPeriod != StatsPeriod.ALL && previousPeriodCompleted > 0) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val delta = completedTasks - previousPeriodCompleted
+                    val percent = ((delta.toFloat() / previousPeriodCompleted) * 100).toInt()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (delta >= 0) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = if (delta >= 0) Color(0xFF2E7D32) else Color(0xFFC62828),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "${if (delta >= 0) "+" else ""}$percent%",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (delta >= 0) Color(0xFF2E7D32) else Color(0xFFC62828)
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Right: 3 micro metric cards
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ProductivityMetric(
-                    icon = Icons.Filled.Timer,
-                    value = "$todaySessions",
-                    label = stringResource(R.string.sessions_today),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
+                MicroMetric(
+                    value = "${totalFocusMinutes / 60}h",
+                    label = stringResource(R.string.total_focus_short),
+                    icon = Icons.Default.Timer,
+                    color = MaterialTheme.colorScheme.tertiary
                 )
-                ProductivityMetric(
-                    icon = Icons.Filled.DateRange,
-                    value = stringResource(R.string.focus_time_format, totalFocusMinutes / 60, totalFocusMinutes % 60),
-                    label = stringResource(R.string.total_focus),
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.weight(1f)
+                MicroMetric(
+                    value = "${streakDays}",
+                    label = stringResource(R.string.day_streak_short),
+                    icon = Icons.Default.LocalFireDepartment,
+                    color = MaterialTheme.colorScheme.error
                 )
-                ProductivityMetric(
-                    icon = Icons.Filled.LocalFireDepartment,
-                    value = "$streakDays",
-                    label = stringResource(R.string.day_streak),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.weight(1f)
+                MicroMetric(
+                    value = "${(completionRate * 100).toInt()}%",
+                    label = stringResource(R.string.completion_short),
+                    icon = null,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -327,40 +214,69 @@ private fun ProductivityCard(
 }
 
 @Composable
-private fun ProductivityMetric(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun MicroMetric(
     value: String,
     label: String,
-    color: Color,
-    modifier: Modifier = Modifier
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    color: Color
 ) {
     Surface(
-        modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = color.copy(alpha = 0.08f)
+        color = color.copy(alpha = 0.1f)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = DayPlanSpacing.md)
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PeriodSegmentedSelector(
+    selectedPeriod: StatsPeriod,
+    onPeriodSelected: (StatsPeriod) -> Unit
+) {
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        StatsPeriod.entries.forEachIndexed { index, period ->
+            SegmentedButton(
+                selected = period == selectedPeriod,
+                onClick = { onPeriodSelected(period) },
+                shape = SegmentedButtonDefaults.itemShape(
+                    index = index,
+                    count = StatsPeriod.entries.size
+                )
+            ) {
+                Text(
+                    when (period) {
+                        StatsPeriod.WEEK -> stringResource(R.string.period_week)
+                        StatsPeriod.MONTH -> stringResource(R.string.period_month)
+                        StatsPeriod.ALL -> stringResource(R.string.period_all)
+                    }
+                )
+            }
         }
     }
 }
@@ -406,7 +322,6 @@ private fun WeeklyChartCard(weeklyCompletion: List<DateCount>) {
                     val barHeight = (dateCount.count.toFloat() / maxCount) * chartHeight
                     val y = chartHeight - barHeight
 
-                    // Track bar (full height background)
                     drawRoundRect(
                         color = trackColor.copy(alpha = 0.3f),
                         topLeft = Offset(x, 0f),
@@ -414,7 +329,6 @@ private fun WeeklyChartCard(weeklyCompletion: List<DateCount>) {
                         cornerRadius = CornerRadius(4.dp.toPx())
                     )
 
-                    // Filled bar
                     if (barHeight > 0f) {
                         drawRoundRect(
                             color = barColor.copy(alpha = 0.85f),
@@ -433,87 +347,6 @@ private fun WeeklyChartCard(weeklyCompletion: List<DateCount>) {
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 weeklyCompletion.forEach { dateCount ->
-                    Text(
-                        text = dateCount.date.format(dayFormatter),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PomodoroHistoryCard(dailyPomodoros: List<DateCount>) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.pomodoro_history),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            val maxCount = dailyPomodoros.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-            val barColor = MaterialTheme.colorScheme.tertiary
-            val trackColor = MaterialTheme.colorScheme.surfaceVariant
-            val dayFormatter = DateTimeFormatter.ofPattern("EEE")
-
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
-            ) {
-                val barCount = dailyPomodoros.size
-                if (barCount == 0) return@Canvas
-
-                val spacing = 12.dp.toPx()
-                val totalSpacing = spacing * (barCount - 1)
-                val barWidth = (size.width - totalSpacing) / barCount
-                val chartHeight = size.height - 24.dp.toPx()
-
-                dailyPomodoros.forEachIndexed { index, dateCount ->
-                    val x = index * (barWidth + spacing)
-                    val barHeight = (dateCount.count.toFloat() / maxCount) * chartHeight
-                    val y = chartHeight - barHeight
-
-                    // Track bar (full height background)
-                    drawRoundRect(
-                        color = trackColor.copy(alpha = 0.3f),
-                        topLeft = Offset(x, 0f),
-                        size = Size(barWidth, chartHeight),
-                        cornerRadius = CornerRadius(4.dp.toPx())
-                    )
-
-                    // Filled bar
-                    if (barHeight > 0f) {
-                        drawRoundRect(
-                            color = barColor.copy(alpha = 0.85f),
-                            topLeft = Offset(x, y),
-                            size = Size(barWidth, barHeight),
-                            cornerRadius = CornerRadius(4.dp.toPx())
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                dailyPomodoros.forEach { dateCount ->
                     Text(
                         text = dateCount.date.format(dayFormatter),
                         style = MaterialTheme.typography.bodySmall,

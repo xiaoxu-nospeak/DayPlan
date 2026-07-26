@@ -3,12 +3,16 @@ package com.dayplan.app.ui.screens.task
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dayplan.app.data.entity.Attachment
 import com.dayplan.app.data.entity.Priority
 import com.dayplan.app.data.entity.RepeatType
 import com.dayplan.app.data.entity.SubTask
+import com.dayplan.app.data.entity.Tag
 import com.dayplan.app.data.entity.Task
 import com.dayplan.app.data.entity.TaskList
 import com.dayplan.app.data.entity.TaskStatus
+import com.dayplan.app.data.repository.AttachmentRepository
+import com.dayplan.app.data.repository.TagRepository
 import com.dayplan.app.data.repository.TaskRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +42,9 @@ data class TaskDetailUiState(
 @HiltViewModel
 class TaskDetailViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val tagRepository: TagRepository,
+    private val attachmentRepository: AttachmentRepository
 ) : ViewModel() {
 
     private val taskId: Long? = savedStateHandle.get<Long>("taskId")?.takeIf { it != -1L }
@@ -53,6 +59,23 @@ class TaskDetailViewModel @Inject constructor(
 
     val taskLists: StateFlow<List<TaskList>> = taskRepository.getAllLists()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val tags: StateFlow<List<Tag>> = if (taskId != null) {
+        tagRepository.getTagsForTask(taskId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    } else {
+        MutableStateFlow(emptyList())
+    }
+
+    val allTags: StateFlow<List<Tag>> = tagRepository.getAllTags()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val attachments: StateFlow<List<Attachment>> = if (taskId != null) {
+        attachmentRepository.getAttachmentsForTask(taskId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    } else {
+        MutableStateFlow(emptyList())
+    }
 
     val uiState: StateFlow<TaskDetailUiState> = combine(
         _task, _subTasks, _isEditing, _hasUnsavedChanges, _isLoading, _isSaved, _isDeleted
@@ -85,15 +108,21 @@ class TaskDetailViewModel @Inject constructor(
                     _isLoading.value = false
                 }
             } else {
-                val dueDateEpochDay = savedStateHandle.get<Long>("dueDate")
-                val initialListId = savedStateHandle.get<Long>("listId")
+                val dueDateEpochDay = savedStateHandle.get<Long>("dueDate")?.takeIf { it != -1L }
+                val dueTimeSecondOfDay = savedStateHandle.get<Long>("dueTime")?.takeIf { it != -1L }
+                val initialListId = savedStateHandle.get<Long>("listId")?.takeIf { it != -1L }
+                val initialDueDate = dueDateEpochDay?.let { LocalDate.ofEpochDay(it) }
+                val initialDueTime = dueTimeSecondOfDay?.let { seconds ->
+                    (initialDueDate ?: LocalDate.now()).atStartOfDay().plusSeconds(seconds)
+                }
                 _task.value = Task(
                     id = 0,
                     title = "",
                     description = "",
                     isImportant = false,
                     priority = Priority.MEDIUM,
-                    dueDate = dueDateEpochDay?.let { LocalDate.ofEpochDay(it) },
+                    dueDate = initialDueDate,
+                    dueTime = initialDueTime,
                     repeatType = RepeatType.NONE,
                     estimatedPomodoros = 1,
                     listId = initialListId,
@@ -149,6 +178,11 @@ class TaskDetailViewModel @Inject constructor(
         _hasUnsavedChanges.value = true
     }
 
+    fun updateDuration(durationMinutes: Int?) {
+        _task.value = _task.value?.copy(durationMinutes = durationMinutes)
+        _hasUnsavedChanges.value = true
+    }
+
     fun updateList(listId: Long?) {
         _task.value = _task.value?.copy(listId = listId)
         _hasUnsavedChanges.value = true
@@ -198,13 +232,47 @@ class TaskDetailViewModel @Inject constructor(
         }
     }
 
+    fun createTag(name: String, color: Long = 0xFF4285F4) {
+        viewModelScope.launch {
+            val tagId = tagRepository.insertTag(Tag(name = name, color = color))
+            taskId?.let { tagRepository.addTagToTask(it, tagId) }
+        }
+    }
+
+    fun addTagToTask(tagId: Long) {
+        viewModelScope.launch {
+            taskId?.let { tagRepository.addTagToTask(it, tagId) }
+        }
+    }
+
+    fun removeTagFromTask(tagId: Long) {
+        viewModelScope.launch {
+            taskId?.let { tagRepository.removeTagFromTask(it, tagId) }
+        }
+    }
+
+    fun addAttachment(fileName: String, mimeType: String, uri: String, fileSize: Long = 0) {
+        viewModelScope.launch {
+            taskId?.let {
+                attachmentRepository.insertAttachment(
+                    Attachment(taskId = it, fileName = fileName, mimeType = mimeType, uri = uri, fileSize = fileSize)
+                )
+            }
+        }
+    }
+
+    fun deleteAttachment(id: Long) {
+        viewModelScope.launch {
+            attachmentRepository.deleteAttachment(id)
+        }
+    }
+
     fun saveTask() {
         viewModelScope.launch {
             val task = _task.value ?: return@launch
             val updatedTask = if (task.id == 0L) {
                 val newId = taskRepository.insertTask(task)
                 val newTask = task.copy(id = newId)
-                // Persist pending subtasks with the new task ID
                 val persistedSubTasks = _subTasks.value.map { sub ->
                     val subId = taskRepository.insertSubTask(
                         sub.copy(taskId = newId)

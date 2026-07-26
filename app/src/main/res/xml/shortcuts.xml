@@ -26,4 +26,17 @@
             <extra android:name="openPomodoro" android:value="true" />
         </intent>
     </shortcut>
+    <shortcut
+        android:shortcutId="open_habits"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_today"
+        android:shortcutShortLabel="@string/shortcut_habits"
+        android:shortcutLongLabel="@string/shortcut_habits_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.dayplan.app"
+            android:targetClass="com.dayplan.app.MainActivity">
+            <extra android:name="openHabits" android:value="true" />
+        </intent>
+    </shortcut>
 </shortcuts>

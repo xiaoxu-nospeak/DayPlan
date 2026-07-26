@@ -1,5 +1,6 @@
 ﻿package com.dayplan.app.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -37,9 +38,7 @@ data class PriorityColorSet(
 @Composable
 @ReadOnlyComposable
 fun priorityColors(
-    isDark: Boolean = MaterialTheme.colorScheme.background.red +
-            MaterialTheme.colorScheme.background.green +
-            MaterialTheme.colorScheme.background.blue < 1.5f
+    isDark: Boolean = androidx.compose.foundation.isSystemInDarkTheme()
 ): Map<String, PriorityColorSet> {
     return if (isDark) {
         mapOf(

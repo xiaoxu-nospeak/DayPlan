@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 5
-        versionName = "1.4.0"
+        versionName = "1.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en", "zh")
@@ -44,10 +44,12 @@ android {
     buildFeatures {
         compose = true
     }
+}
 
-    room {
-        schemaDirectory("$projectDir/schemas")
-    }
+// Room 2.6.x: schema export is configured via KSP arguments
+// (the room {} extension block requires Room 2.7.0+ Gradle plugin)
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -65,7 +67,6 @@ dependencies {
     // Activity & Core
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.splashscreen)
 
     // Lifecycle
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -102,4 +103,10 @@ dependencies {
 
     // Accompanist
     implementation(libs.accompanist.permissions)
+
+    // Reorderable (Drag & Drop)
+    implementation(libs.reorderable)
+
+    // Commonmark (Markdown rendering)
+    implementation(libs.commonmark.core)
 }

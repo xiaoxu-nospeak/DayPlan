@@ -1,12 +1,14 @@
 package com.dayplan.app.data.dao;
 
 import android.database.Cursor;
+import android.os.CancellationSignal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.CoroutinesRoom;
 import androidx.room.EntityDeletionOrUpdateAdapter;
 import androidx.room.EntityInsertionAdapter;
 import androidx.room.RoomDatabase;
+import androidx.room.RoomDatabaseKt;
 import androidx.room.RoomSQLiteQuery;
 import androidx.room.SharedSQLiteStatement;
 import androidx.room.util.CursorUtil;
@@ -58,13 +60,15 @@ public final class TaskDao_Impl implements TaskDao {
 
   private final SharedSQLiteStatement __preparedStmtOfDeleteTaskById;
 
+  private final SharedSQLiteStatement __preparedStmtOfUpdateTaskStatusAndCompletedAt;
+
   public TaskDao_Impl(@NonNull final RoomDatabase __db) {
     this.__db = __db;
     this.__insertionAdapterOfTask = new EntityInsertionAdapter<Task>(__db) {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR REPLACE INTO `tasks` (`id`,`title`,`description`,`dueDate`,`dueTime`,`priority`,`status`,`repeatType`,`listId`,`isImportant`,`estimatedPomodoros`,`completedPomodoros`,`sortOrder`,`createdAt`,`updatedAt`,`completedAt`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return "INSERT OR REPLACE INTO `tasks` (`id`,`title`,`description`,`dueDate`,`dueTime`,`priority`,`status`,`repeatType`,`listId`,`isImportant`,`estimatedPomodoros`,`completedPomodoros`,`durationMinutes`,`sortOrder`,`createdAt`,`updatedAt`,`completedAt`) VALUES (nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
       }
 
       @Override
@@ -79,11 +83,11 @@ public final class TaskDao_Impl implements TaskDao {
         } else {
           statement.bindString(4, _tmp);
         }
-        final Long _tmp_1 = __dataConverters.fromLocalDateTime(entity.getDueTime());
+        final String _tmp_1 = __dataConverters.fromLocalDateTime(entity.getDueTime());
         if (_tmp_1 == null) {
           statement.bindNull(5);
         } else {
-          statement.bindLong(5, _tmp_1);
+          statement.bindString(5, _tmp_1);
         }
         final String _tmp_2 = __dataConverters.fromPriority(entity.getPriority());
         statement.bindString(6, _tmp_2);
@@ -100,24 +104,29 @@ public final class TaskDao_Impl implements TaskDao {
         statement.bindLong(10, _tmp_5);
         statement.bindLong(11, entity.getEstimatedPomodoros());
         statement.bindLong(12, entity.getCompletedPomodoros());
-        statement.bindLong(13, entity.getSortOrder());
-        final Long _tmp_6 = __dataConverters.fromLocalDateTime(entity.getCreatedAt());
-        if (_tmp_6 == null) {
-          statement.bindNull(14);
+        if (entity.getDurationMinutes() == null) {
+          statement.bindNull(13);
         } else {
-          statement.bindLong(14, _tmp_6);
+          statement.bindLong(13, entity.getDurationMinutes());
         }
-        final Long _tmp_7 = __dataConverters.fromLocalDateTime(entity.getUpdatedAt());
-        if (_tmp_7 == null) {
+        statement.bindLong(14, entity.getSortOrder());
+        final String _tmp_6 = __dataConverters.fromLocalDateTime(entity.getCreatedAt());
+        if (_tmp_6 == null) {
           statement.bindNull(15);
         } else {
-          statement.bindLong(15, _tmp_7);
+          statement.bindString(15, _tmp_6);
         }
-        final Long _tmp_8 = __dataConverters.fromLocalDateTime(entity.getCompletedAt());
-        if (_tmp_8 == null) {
+        final String _tmp_7 = __dataConverters.fromLocalDateTime(entity.getUpdatedAt());
+        if (_tmp_7 == null) {
           statement.bindNull(16);
         } else {
-          statement.bindLong(16, _tmp_8);
+          statement.bindString(16, _tmp_7);
+        }
+        final String _tmp_8 = __dataConverters.fromLocalDateTime(entity.getCompletedAt());
+        if (_tmp_8 == null) {
+          statement.bindNull(17);
+        } else {
+          statement.bindString(17, _tmp_8);
         }
       }
     };
@@ -138,7 +147,7 @@ public final class TaskDao_Impl implements TaskDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "UPDATE OR ABORT `tasks` SET `id` = ?,`title` = ?,`description` = ?,`dueDate` = ?,`dueTime` = ?,`priority` = ?,`status` = ?,`repeatType` = ?,`listId` = ?,`isImportant` = ?,`estimatedPomodoros` = ?,`completedPomodoros` = ?,`sortOrder` = ?,`createdAt` = ?,`updatedAt` = ?,`completedAt` = ? WHERE `id` = ?";
+        return "UPDATE OR ABORT `tasks` SET `id` = ?,`title` = ?,`description` = ?,`dueDate` = ?,`dueTime` = ?,`priority` = ?,`status` = ?,`repeatType` = ?,`listId` = ?,`isImportant` = ?,`estimatedPomodoros` = ?,`completedPomodoros` = ?,`durationMinutes` = ?,`sortOrder` = ?,`createdAt` = ?,`updatedAt` = ?,`completedAt` = ? WHERE `id` = ?";
       }
 
       @Override
@@ -153,11 +162,11 @@ public final class TaskDao_Impl implements TaskDao {
         } else {
           statement.bindString(4, _tmp);
         }
-        final Long _tmp_1 = __dataConverters.fromLocalDateTime(entity.getDueTime());
+        final String _tmp_1 = __dataConverters.fromLocalDateTime(entity.getDueTime());
         if (_tmp_1 == null) {
           statement.bindNull(5);
         } else {
-          statement.bindLong(5, _tmp_1);
+          statement.bindString(5, _tmp_1);
         }
         final String _tmp_2 = __dataConverters.fromPriority(entity.getPriority());
         statement.bindString(6, _tmp_2);
@@ -174,26 +183,31 @@ public final class TaskDao_Impl implements TaskDao {
         statement.bindLong(10, _tmp_5);
         statement.bindLong(11, entity.getEstimatedPomodoros());
         statement.bindLong(12, entity.getCompletedPomodoros());
-        statement.bindLong(13, entity.getSortOrder());
-        final Long _tmp_6 = __dataConverters.fromLocalDateTime(entity.getCreatedAt());
-        if (_tmp_6 == null) {
-          statement.bindNull(14);
+        if (entity.getDurationMinutes() == null) {
+          statement.bindNull(13);
         } else {
-          statement.bindLong(14, _tmp_6);
+          statement.bindLong(13, entity.getDurationMinutes());
         }
-        final Long _tmp_7 = __dataConverters.fromLocalDateTime(entity.getUpdatedAt());
-        if (_tmp_7 == null) {
+        statement.bindLong(14, entity.getSortOrder());
+        final String _tmp_6 = __dataConverters.fromLocalDateTime(entity.getCreatedAt());
+        if (_tmp_6 == null) {
           statement.bindNull(15);
         } else {
-          statement.bindLong(15, _tmp_7);
+          statement.bindString(15, _tmp_6);
         }
-        final Long _tmp_8 = __dataConverters.fromLocalDateTime(entity.getCompletedAt());
-        if (_tmp_8 == null) {
+        final String _tmp_7 = __dataConverters.fromLocalDateTime(entity.getUpdatedAt());
+        if (_tmp_7 == null) {
           statement.bindNull(16);
         } else {
-          statement.bindLong(16, _tmp_8);
+          statement.bindString(16, _tmp_7);
         }
-        statement.bindLong(17, entity.getId());
+        final String _tmp_8 = __dataConverters.fromLocalDateTime(entity.getCompletedAt());
+        if (_tmp_8 == null) {
+          statement.bindNull(17);
+        } else {
+          statement.bindString(17, _tmp_8);
+        }
+        statement.bindLong(18, entity.getId());
       }
     };
     this.__preparedStmtOfUpdateTaskStatus = new SharedSQLiteStatement(__db) {
@@ -225,6 +239,14 @@ public final class TaskDao_Impl implements TaskDao {
       @NonNull
       public String createQuery() {
         final String _query = "DELETE FROM tasks WHERE id = ?";
+        return _query;
+      }
+    };
+    this.__preparedStmtOfUpdateTaskStatusAndCompletedAt = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "UPDATE tasks SET status = ?, completedAt = ?, updatedAt = ? WHERE id = ?";
         return _query;
       }
     };
@@ -285,6 +307,12 @@ public final class TaskDao_Impl implements TaskDao {
   }
 
   @Override
+  public Object toggleTaskComplete(final long taskId,
+      final Continuation<? super Unit> $completion) {
+    return RoomDatabaseKt.withTransaction(__db, (__cont) -> TaskDao.DefaultImpls.toggleTaskComplete(TaskDao_Impl.this, taskId, __cont), $completion);
+  }
+
+  @Override
   public Object updateTaskStatus(final long id, final TaskStatus status,
       final LocalDateTime completedAt, final LocalDateTime now,
       final Continuation<? super Unit> $completion) {
@@ -297,18 +325,18 @@ public final class TaskDao_Impl implements TaskDao {
         final String _tmp = __dataConverters.fromTaskStatus(status);
         _stmt.bindString(_argIndex, _tmp);
         _argIndex = 2;
-        final Long _tmp_1 = __dataConverters.fromLocalDateTime(completedAt);
+        final String _tmp_1 = __dataConverters.fromLocalDateTime(completedAt);
         if (_tmp_1 == null) {
           _stmt.bindNull(_argIndex);
         } else {
-          _stmt.bindLong(_argIndex, _tmp_1);
+          _stmt.bindString(_argIndex, _tmp_1);
         }
         _argIndex = 3;
-        final Long _tmp_2 = __dataConverters.fromLocalDateTime(now);
+        final String _tmp_2 = __dataConverters.fromLocalDateTime(now);
         if (_tmp_2 == null) {
           _stmt.bindNull(_argIndex);
         } else {
-          _stmt.bindLong(_argIndex, _tmp_2);
+          _stmt.bindString(_argIndex, _tmp_2);
         }
         _argIndex = 4;
         _stmt.bindLong(_argIndex, id);
@@ -408,6 +436,44 @@ public final class TaskDao_Impl implements TaskDao {
   }
 
   @Override
+  public Object updateTaskStatusAndCompletedAt(final long id, final TaskStatus status,
+      final String completedAt, final String updatedAt,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfUpdateTaskStatusAndCompletedAt.acquire();
+        int _argIndex = 1;
+        final String _tmp = __dataConverters.fromTaskStatus(status);
+        _stmt.bindString(_argIndex, _tmp);
+        _argIndex = 2;
+        if (completedAt == null) {
+          _stmt.bindNull(_argIndex);
+        } else {
+          _stmt.bindString(_argIndex, completedAt);
+        }
+        _argIndex = 3;
+        _stmt.bindString(_argIndex, updatedAt);
+        _argIndex = 4;
+        _stmt.bindLong(_argIndex, id);
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfUpdateTaskStatusAndCompletedAt.release(_stmt);
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
   public Flow<List<Task>> getAllTasks() {
     final String _sql = "SELECT * FROM tasks ORDER BY sortOrder ASC, createdAt DESC";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
@@ -429,6 +495,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -451,11 +518,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
+            final String _tmp_1;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_1 = null;
             } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
             final Priority _tmpPriority;
@@ -484,14 +551,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
+            final String _tmp_6;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_6 = null;
             } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
             if (_tmp_7 == null) {
@@ -500,11 +573,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_7;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
+            final String _tmp_8;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_8 = null;
             } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
             if (_tmp_9 == null) {
@@ -513,14 +586,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_9;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
+            final String _tmp_10;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_10 = null;
             } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -560,6 +633,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -582,11 +656,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
+            final String _tmp_1;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_1 = null;
             } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
             final Priority _tmpPriority;
@@ -615,14 +689,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
+            final String _tmp_6;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_6 = null;
             } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
             if (_tmp_7 == null) {
@@ -631,11 +711,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_7;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
+            final String _tmp_8;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_8 = null;
             } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
             if (_tmp_9 == null) {
@@ -644,14 +724,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_9;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
+            final String _tmp_10;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_10 = null;
             } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -691,6 +771,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -712,11 +793,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
+            final String _tmp_1;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_1 = null;
             } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
             final Priority _tmpPriority;
@@ -745,14 +826,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
+            final String _tmp_6;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_6 = null;
             } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
             if (_tmp_7 == null) {
@@ -761,11 +848,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_7;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
+            final String _tmp_8;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_8 = null;
             } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
             if (_tmp_9 == null) {
@@ -774,14 +861,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_9;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
+            final String _tmp_10;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_10 = null;
             } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _result = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _result = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
           } else {
             _result = null;
           }
@@ -823,6 +910,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -845,11 +933,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp_1);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_2;
+            final String _tmp_2;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_2 = null;
             } else {
-              _tmp_2 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_2 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_2);
             final Priority _tmpPriority;
@@ -878,14 +966,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_7;
+            final String _tmp_7;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_7 = null;
             } else {
-              _tmp_7 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_7 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_8 = __dataConverters.toLocalDateTime(_tmp_7);
             if (_tmp_8 == null) {
@@ -894,11 +988,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_8;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_9;
+            final String _tmp_9;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_9 = null;
             } else {
-              _tmp_9 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_9 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_10 = __dataConverters.toLocalDateTime(_tmp_9);
             if (_tmp_10 == null) {
@@ -907,14 +1001,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_10;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_11;
+            final String _tmp_11;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_11 = null;
             } else {
-              _tmp_11 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_11 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_11);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -959,6 +1053,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -981,11 +1076,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp_1);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_2;
+            final String _tmp_2;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_2 = null;
             } else {
-              _tmp_2 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_2 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_2);
             final Priority _tmpPriority;
@@ -1014,14 +1109,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_7;
+            final String _tmp_7;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_7 = null;
             } else {
-              _tmp_7 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_7 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_8 = __dataConverters.toLocalDateTime(_tmp_7);
             if (_tmp_8 == null) {
@@ -1030,11 +1131,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_8;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_9;
+            final String _tmp_9;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_9 = null;
             } else {
-              _tmp_9 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_9 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_10 = __dataConverters.toLocalDateTime(_tmp_9);
             if (_tmp_10 == null) {
@@ -1043,14 +1144,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_10;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_11;
+            final String _tmp_11;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_11 = null;
             } else {
-              _tmp_11 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_11 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_11);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -1091,6 +1192,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -1113,11 +1215,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp_1);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_2;
+            final String _tmp_2;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_2 = null;
             } else {
-              _tmp_2 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_2 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_2);
             final Priority _tmpPriority;
@@ -1146,14 +1248,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_7;
+            final String _tmp_7;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_7 = null;
             } else {
-              _tmp_7 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_7 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_8 = __dataConverters.toLocalDateTime(_tmp_7);
             if (_tmp_8 == null) {
@@ -1162,11 +1270,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_8;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_9;
+            final String _tmp_9;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_9 = null;
             } else {
-              _tmp_9 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_9 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_10 = __dataConverters.toLocalDateTime(_tmp_9);
             if (_tmp_10 == null) {
@@ -1175,272 +1283,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_10;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_11;
+            final String _tmp_11;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_11 = null;
             } else {
-              _tmp_11 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_11 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_11);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
-            _result.add(_item);
-          }
-          return _result;
-        } finally {
-          _cursor.close();
-        }
-      }
-
-      @Override
-      protected void finalize() {
-        _statement.release();
-      }
-    });
-  }
-
-  @Override
-  public Flow<List<Task>> getOverdueTasks() {
-    final String _sql = "SELECT * FROM tasks WHERE dueDate < date('now') AND status != 'COMPLETED' AND status != 'CANCELLED' ORDER BY dueDate ASC";
-    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
-    return CoroutinesRoom.createFlow(__db, false, new String[] {"tasks"}, new Callable<List<Task>>() {
-      @Override
-      @NonNull
-      public List<Task> call() throws Exception {
-        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
-        try {
-          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
-          final int _cursorIndexOfTitle = CursorUtil.getColumnIndexOrThrow(_cursor, "title");
-          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, "description");
-          final int _cursorIndexOfDueDate = CursorUtil.getColumnIndexOrThrow(_cursor, "dueDate");
-          final int _cursorIndexOfDueTime = CursorUtil.getColumnIndexOrThrow(_cursor, "dueTime");
-          final int _cursorIndexOfPriority = CursorUtil.getColumnIndexOrThrow(_cursor, "priority");
-          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "status");
-          final int _cursorIndexOfRepeatType = CursorUtil.getColumnIndexOrThrow(_cursor, "repeatType");
-          final int _cursorIndexOfListId = CursorUtil.getColumnIndexOrThrow(_cursor, "listId");
-          final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
-          final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
-          final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
-          final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
-          final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
-          final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
-          final int _cursorIndexOfCompletedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "completedAt");
-          final List<Task> _result = new ArrayList<Task>(_cursor.getCount());
-          while (_cursor.moveToNext()) {
-            final Task _item;
-            final long _tmpId;
-            _tmpId = _cursor.getLong(_cursorIndexOfId);
-            final String _tmpTitle;
-            _tmpTitle = _cursor.getString(_cursorIndexOfTitle);
-            final String _tmpDescription;
-            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);
-            final LocalDate _tmpDueDate;
-            final String _tmp;
-            if (_cursor.isNull(_cursorIndexOfDueDate)) {
-              _tmp = null;
-            } else {
-              _tmp = _cursor.getString(_cursorIndexOfDueDate);
-            }
-            _tmpDueDate = __dataConverters.toLocalDate(_tmp);
-            final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
-            if (_cursor.isNull(_cursorIndexOfDueTime)) {
-              _tmp_1 = null;
-            } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
-            }
-            _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
-            final Priority _tmpPriority;
-            final String _tmp_2;
-            _tmp_2 = _cursor.getString(_cursorIndexOfPriority);
-            _tmpPriority = __dataConverters.toPriority(_tmp_2);
-            final TaskStatus _tmpStatus;
-            final String _tmp_3;
-            _tmp_3 = _cursor.getString(_cursorIndexOfStatus);
-            _tmpStatus = __dataConverters.toTaskStatus(_tmp_3);
-            final RepeatType _tmpRepeatType;
-            final String _tmp_4;
-            _tmp_4 = _cursor.getString(_cursorIndexOfRepeatType);
-            _tmpRepeatType = __dataConverters.toRepeatType(_tmp_4);
-            final Long _tmpListId;
-            if (_cursor.isNull(_cursorIndexOfListId)) {
-              _tmpListId = null;
-            } else {
-              _tmpListId = _cursor.getLong(_cursorIndexOfListId);
-            }
-            final boolean _tmpIsImportant;
-            final int _tmp_5;
-            _tmp_5 = _cursor.getInt(_cursorIndexOfIsImportant);
-            _tmpIsImportant = _tmp_5 != 0;
-            final int _tmpEstimatedPomodoros;
-            _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
-            final int _tmpCompletedPomodoros;
-            _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
-            final int _tmpSortOrder;
-            _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
-            final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
-            if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
-              _tmp_6 = null;
-            } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
-            }
-            final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
-            if (_tmp_7 == null) {
-              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
-            } else {
-              _tmpCreatedAt = _tmp_7;
-            }
-            final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
-            if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
-              _tmp_8 = null;
-            } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
-            }
-            final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
-            if (_tmp_9 == null) {
-              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
-            } else {
-              _tmpUpdatedAt = _tmp_9;
-            }
-            final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
-            if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
-              _tmp_10 = null;
-            } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
-            }
-            _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
-            _result.add(_item);
-          }
-          return _result;
-        } finally {
-          _cursor.close();
-        }
-      }
-
-      @Override
-      protected void finalize() {
-        _statement.release();
-      }
-    });
-  }
-
-  @Override
-  public Flow<List<Task>> getTodayTasks() {
-    final String _sql = "SELECT * FROM tasks WHERE dueDate = date('now') ORDER BY dueTime ASC";
-    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
-    return CoroutinesRoom.createFlow(__db, false, new String[] {"tasks"}, new Callable<List<Task>>() {
-      @Override
-      @NonNull
-      public List<Task> call() throws Exception {
-        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
-        try {
-          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
-          final int _cursorIndexOfTitle = CursorUtil.getColumnIndexOrThrow(_cursor, "title");
-          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, "description");
-          final int _cursorIndexOfDueDate = CursorUtil.getColumnIndexOrThrow(_cursor, "dueDate");
-          final int _cursorIndexOfDueTime = CursorUtil.getColumnIndexOrThrow(_cursor, "dueTime");
-          final int _cursorIndexOfPriority = CursorUtil.getColumnIndexOrThrow(_cursor, "priority");
-          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "status");
-          final int _cursorIndexOfRepeatType = CursorUtil.getColumnIndexOrThrow(_cursor, "repeatType");
-          final int _cursorIndexOfListId = CursorUtil.getColumnIndexOrThrow(_cursor, "listId");
-          final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
-          final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
-          final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
-          final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
-          final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
-          final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
-          final int _cursorIndexOfCompletedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "completedAt");
-          final List<Task> _result = new ArrayList<Task>(_cursor.getCount());
-          while (_cursor.moveToNext()) {
-            final Task _item;
-            final long _tmpId;
-            _tmpId = _cursor.getLong(_cursorIndexOfId);
-            final String _tmpTitle;
-            _tmpTitle = _cursor.getString(_cursorIndexOfTitle);
-            final String _tmpDescription;
-            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);
-            final LocalDate _tmpDueDate;
-            final String _tmp;
-            if (_cursor.isNull(_cursorIndexOfDueDate)) {
-              _tmp = null;
-            } else {
-              _tmp = _cursor.getString(_cursorIndexOfDueDate);
-            }
-            _tmpDueDate = __dataConverters.toLocalDate(_tmp);
-            final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
-            if (_cursor.isNull(_cursorIndexOfDueTime)) {
-              _tmp_1 = null;
-            } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
-            }
-            _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
-            final Priority _tmpPriority;
-            final String _tmp_2;
-            _tmp_2 = _cursor.getString(_cursorIndexOfPriority);
-            _tmpPriority = __dataConverters.toPriority(_tmp_2);
-            final TaskStatus _tmpStatus;
-            final String _tmp_3;
-            _tmp_3 = _cursor.getString(_cursorIndexOfStatus);
-            _tmpStatus = __dataConverters.toTaskStatus(_tmp_3);
-            final RepeatType _tmpRepeatType;
-            final String _tmp_4;
-            _tmp_4 = _cursor.getString(_cursorIndexOfRepeatType);
-            _tmpRepeatType = __dataConverters.toRepeatType(_tmp_4);
-            final Long _tmpListId;
-            if (_cursor.isNull(_cursorIndexOfListId)) {
-              _tmpListId = null;
-            } else {
-              _tmpListId = _cursor.getLong(_cursorIndexOfListId);
-            }
-            final boolean _tmpIsImportant;
-            final int _tmp_5;
-            _tmp_5 = _cursor.getInt(_cursorIndexOfIsImportant);
-            _tmpIsImportant = _tmp_5 != 0;
-            final int _tmpEstimatedPomodoros;
-            _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
-            final int _tmpCompletedPomodoros;
-            _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
-            final int _tmpSortOrder;
-            _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
-            final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
-            if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
-              _tmp_6 = null;
-            } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
-            }
-            final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
-            if (_tmp_7 == null) {
-              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
-            } else {
-              _tmpCreatedAt = _tmp_7;
-            }
-            final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
-            if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
-              _tmp_8 = null;
-            } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
-            }
-            final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
-            if (_tmp_9 == null) {
-              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
-            } else {
-              _tmpUpdatedAt = _tmp_9;
-            }
-            final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
-            if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
-              _tmp_10 = null;
-            } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
-            }
-            _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -1478,6 +1328,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -1500,11 +1351,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
+            final String _tmp_1;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_1 = null;
             } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
             final Priority _tmpPriority;
@@ -1533,14 +1384,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
+            final String _tmp_6;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_6 = null;
             } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
             if (_tmp_7 == null) {
@@ -1549,11 +1406,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_7;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
+            final String _tmp_8;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_8 = null;
             } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
             if (_tmp_9 == null) {
@@ -1562,14 +1419,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_9;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
+            final String _tmp_10;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_10 = null;
             } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -1587,7 +1444,7 @@ public final class TaskDao_Impl implements TaskDao {
 
   @Override
   public Flow<List<Task>> searchTasks(final String query) {
-    final String _sql = "SELECT * FROM tasks WHERE title LIKE '%' || ? || '%' OR description LIKE '%' || ? || '%' ORDER BY sortOrder ASC, createdAt DESC";
+    final String _sql = "SELECT * FROM tasks WHERE title LIKE '%' || ? || '%' ESCAPE '!' OR description LIKE '%' || ? || '%' ESCAPE '!' ORDER BY sortOrder ASC, createdAt DESC";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 2);
     int _argIndex = 1;
     _statement.bindString(_argIndex, query);
@@ -1611,6 +1468,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -1633,11 +1491,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
+            final String _tmp_1;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_1 = null;
             } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
             final Priority _tmpPriority;
@@ -1666,14 +1524,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
+            final String _tmp_6;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_6 = null;
             } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
             if (_tmp_7 == null) {
@@ -1682,11 +1546,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_7;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
+            final String _tmp_8;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_8 = null;
             } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
             if (_tmp_9 == null) {
@@ -1695,14 +1559,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_9;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
+            final String _tmp_10;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_10 = null;
             } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -1818,13 +1682,13 @@ public final class TaskDao_Impl implements TaskDao {
   }
 
   @Override
-  public Flow<List<Task>> getTasksCompletedInDateRange(final long start, final long end) {
+  public Flow<List<Task>> getTasksCompletedInDateRange(final String start, final String end) {
     final String _sql = "SELECT * FROM tasks WHERE completedAt IS NOT NULL AND completedAt BETWEEN ? AND ? ORDER BY completedAt DESC";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 2);
     int _argIndex = 1;
-    _statement.bindLong(_argIndex, start);
+    _statement.bindString(_argIndex, start);
     _argIndex = 2;
-    _statement.bindLong(_argIndex, end);
+    _statement.bindString(_argIndex, end);
     return CoroutinesRoom.createFlow(__db, false, new String[] {"tasks"}, new Callable<List<Task>>() {
       @Override
       @NonNull
@@ -1843,6 +1707,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -1865,11 +1730,11 @@ public final class TaskDao_Impl implements TaskDao {
             }
             _tmpDueDate = __dataConverters.toLocalDate(_tmp);
             final LocalDateTime _tmpDueTime;
-            final Long _tmp_1;
+            final String _tmp_1;
             if (_cursor.isNull(_cursorIndexOfDueTime)) {
               _tmp_1 = null;
             } else {
-              _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
             }
             _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
             final Priority _tmpPriority;
@@ -1898,14 +1763,20 @@ public final class TaskDao_Impl implements TaskDao {
             _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
             final int _tmpCompletedPomodoros;
             _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
             final int _tmpSortOrder;
             _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
             final LocalDateTime _tmpCreatedAt;
-            final Long _tmp_6;
+            final String _tmp_6;
             if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
               _tmp_6 = null;
             } else {
-              _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
             }
             final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
             if (_tmp_7 == null) {
@@ -1914,11 +1785,11 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpCreatedAt = _tmp_7;
             }
             final LocalDateTime _tmpUpdatedAt;
-            final Long _tmp_8;
+            final String _tmp_8;
             if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
               _tmp_8 = null;
             } else {
-              _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
             }
             final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
             if (_tmp_9 == null) {
@@ -1927,14 +1798,14 @@ public final class TaskDao_Impl implements TaskDao {
               _tmpUpdatedAt = _tmp_9;
             }
             final LocalDateTime _tmpCompletedAt;
-            final Long _tmp_10;
+            final String _tmp_10;
             if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
               _tmp_10 = null;
             } else {
-              _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
             }
             _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            _item = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _result.add(_item);
           }
           return _result;
@@ -1984,6 +1855,7 @@ public final class TaskDao_Impl implements TaskDao {
           final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
           final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
           final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
           final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
           final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
           final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
@@ -1998,95 +1870,97 @@ public final class TaskDao_Impl implements TaskDao {
             final long _tmpTotalDuration;
             _tmpTotalDuration = _cursor.getLong(_cursorIndexOfTotalDuration);
             final Task _tmpTask;
-            if (!(_cursor.isNull(_cursorIndexOfId) && _cursor.isNull(_cursorIndexOfTitle) && _cursor.isNull(_cursorIndexOfDescription) && _cursor.isNull(_cursorIndexOfDueDate) && _cursor.isNull(_cursorIndexOfDueTime) && _cursor.isNull(_cursorIndexOfPriority) && _cursor.isNull(_cursorIndexOfStatus) && _cursor.isNull(_cursorIndexOfRepeatType) && _cursor.isNull(_cursorIndexOfListId) && _cursor.isNull(_cursorIndexOfIsImportant) && _cursor.isNull(_cursorIndexOfEstimatedPomodoros) && _cursor.isNull(_cursorIndexOfCompletedPomodoros) && _cursor.isNull(_cursorIndexOfSortOrder) && _cursor.isNull(_cursorIndexOfCreatedAt) && _cursor.isNull(_cursorIndexOfUpdatedAt) && _cursor.isNull(_cursorIndexOfCompletedAt))) {
-              final long _tmpId;
-              _tmpId = _cursor.getLong(_cursorIndexOfId);
-              final String _tmpTitle;
-              _tmpTitle = _cursor.getString(_cursorIndexOfTitle);
-              final String _tmpDescription;
-              _tmpDescription = _cursor.getString(_cursorIndexOfDescription);
-              final LocalDate _tmpDueDate;
-              final String _tmp;
-              if (_cursor.isNull(_cursorIndexOfDueDate)) {
-                _tmp = null;
-              } else {
-                _tmp = _cursor.getString(_cursorIndexOfDueDate);
-              }
-              _tmpDueDate = __dataConverters.toLocalDate(_tmp);
-              final LocalDateTime _tmpDueTime;
-              final Long _tmp_1;
-              if (_cursor.isNull(_cursorIndexOfDueTime)) {
-                _tmp_1 = null;
-              } else {
-                _tmp_1 = _cursor.getLong(_cursorIndexOfDueTime);
-              }
-              _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
-              final Priority _tmpPriority;
-              final String _tmp_2;
-              _tmp_2 = _cursor.getString(_cursorIndexOfPriority);
-              _tmpPriority = __dataConverters.toPriority(_tmp_2);
-              final TaskStatus _tmpStatus;
-              final String _tmp_3;
-              _tmp_3 = _cursor.getString(_cursorIndexOfStatus);
-              _tmpStatus = __dataConverters.toTaskStatus(_tmp_3);
-              final RepeatType _tmpRepeatType;
-              final String _tmp_4;
-              _tmp_4 = _cursor.getString(_cursorIndexOfRepeatType);
-              _tmpRepeatType = __dataConverters.toRepeatType(_tmp_4);
-              final Long _tmpListId;
-              if (_cursor.isNull(_cursorIndexOfListId)) {
-                _tmpListId = null;
-              } else {
-                _tmpListId = _cursor.getLong(_cursorIndexOfListId);
-              }
-              final boolean _tmpIsImportant;
-              final int _tmp_5;
-              _tmp_5 = _cursor.getInt(_cursorIndexOfIsImportant);
-              _tmpIsImportant = _tmp_5 != 0;
-              final int _tmpEstimatedPomodoros;
-              _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
-              final int _tmpCompletedPomodoros;
-              _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
-              final int _tmpSortOrder;
-              _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
-              final LocalDateTime _tmpCreatedAt;
-              final Long _tmp_6;
-              if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
-                _tmp_6 = null;
-              } else {
-                _tmp_6 = _cursor.getLong(_cursorIndexOfCreatedAt);
-              }
-              final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
-              if (_tmp_7 == null) {
-                throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
-              } else {
-                _tmpCreatedAt = _tmp_7;
-              }
-              final LocalDateTime _tmpUpdatedAt;
-              final Long _tmp_8;
-              if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
-                _tmp_8 = null;
-              } else {
-                _tmp_8 = _cursor.getLong(_cursorIndexOfUpdatedAt);
-              }
-              final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
-              if (_tmp_9 == null) {
-                throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
-              } else {
-                _tmpUpdatedAt = _tmp_9;
-              }
-              final LocalDateTime _tmpCompletedAt;
-              final Long _tmp_10;
-              if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
-                _tmp_10 = null;
-              } else {
-                _tmp_10 = _cursor.getLong(_cursorIndexOfCompletedAt);
-              }
-              _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
-              _tmpTask = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+            final long _tmpId;
+            _tmpId = _cursor.getLong(_cursorIndexOfId);
+            final String _tmpTitle;
+            _tmpTitle = _cursor.getString(_cursorIndexOfTitle);
+            final String _tmpDescription;
+            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);
+            final LocalDate _tmpDueDate;
+            final String _tmp;
+            if (_cursor.isNull(_cursorIndexOfDueDate)) {
+              _tmp = null;
             } else {
-              _tmpTask = null;
+              _tmp = _cursor.getString(_cursorIndexOfDueDate);
             }
+            _tmpDueDate = __dataConverters.toLocalDate(_tmp);
+            final LocalDateTime _tmpDueTime;
+            final String _tmp_1;
+            if (_cursor.isNull(_cursorIndexOfDueTime)) {
+              _tmp_1 = null;
+            } else {
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
+            }
+            _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
+            final Priority _tmpPriority;
+            final String _tmp_2;
+            _tmp_2 = _cursor.getString(_cursorIndexOfPriority);
+            _tmpPriority = __dataConverters.toPriority(_tmp_2);
+            final TaskStatus _tmpStatus;
+            final String _tmp_3;
+            _tmp_3 = _cursor.getString(_cursorIndexOfStatus);
+            _tmpStatus = __dataConverters.toTaskStatus(_tmp_3);
+            final RepeatType _tmpRepeatType;
+            final String _tmp_4;
+            _tmp_4 = _cursor.getString(_cursorIndexOfRepeatType);
+            _tmpRepeatType = __dataConverters.toRepeatType(_tmp_4);
+            final Long _tmpListId;
+            if (_cursor.isNull(_cursorIndexOfListId)) {
+              _tmpListId = null;
+            } else {
+              _tmpListId = _cursor.getLong(_cursorIndexOfListId);
+            }
+            final boolean _tmpIsImportant;
+            final int _tmp_5;
+            _tmp_5 = _cursor.getInt(_cursorIndexOfIsImportant);
+            _tmpIsImportant = _tmp_5 != 0;
+            final int _tmpEstimatedPomodoros;
+            _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
+            final int _tmpCompletedPomodoros;
+            _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
+            final int _tmpSortOrder;
+            _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
+            final LocalDateTime _tmpCreatedAt;
+            final String _tmp_6;
+            if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
+              _tmp_6 = null;
+            } else {
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
+            }
+            final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
+            if (_tmp_7 == null) {
+              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
+            } else {
+              _tmpCreatedAt = _tmp_7;
+            }
+            final LocalDateTime _tmpUpdatedAt;
+            final String _tmp_8;
+            if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
+              _tmp_8 = null;
+            } else {
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
+            }
+            final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
+            if (_tmp_9 == null) {
+              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
+            } else {
+              _tmpUpdatedAt = _tmp_9;
+            }
+            final LocalDateTime _tmpCompletedAt;
+            final String _tmp_10;
+            if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
+              _tmp_10 = null;
+            } else {
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
+            }
+            _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
+            _tmpTask = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
             _item = new PomodoroStat(_tmpTask,_tmpTotalSessions,_tmpTotalDuration);
             _result.add(_item);
           }
@@ -2110,7 +1984,7 @@ public final class TaskDao_Impl implements TaskDao {
             + "               COUNT(st.id) as total, \n"
             + "               SUM(CASE WHEN st.isCompleted = 1 THEN 1 ELSE 0 END) as completed\n"
             + "        FROM tasks t\n"
-            + "        LEFT JOIN subtasks st ON t.id = st.taskId\n"
+            + "        INNER JOIN subtasks st ON t.id = st.taskId\n"
             + "        GROUP BY t.id\n"
             + "    ";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
@@ -2147,6 +2021,141 @@ public final class TaskDao_Impl implements TaskDao {
         _statement.release();
       }
     });
+  }
+
+  @Override
+  public Object getTaskByIdOnce(final long taskId, final Continuation<? super Task> $completion) {
+    final String _sql = "SELECT * FROM tasks WHERE id = ?";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
+    int _argIndex = 1;
+    _statement.bindLong(_argIndex, taskId);
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<Task>() {
+      @Override
+      @Nullable
+      public Task call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
+          final int _cursorIndexOfTitle = CursorUtil.getColumnIndexOrThrow(_cursor, "title");
+          final int _cursorIndexOfDescription = CursorUtil.getColumnIndexOrThrow(_cursor, "description");
+          final int _cursorIndexOfDueDate = CursorUtil.getColumnIndexOrThrow(_cursor, "dueDate");
+          final int _cursorIndexOfDueTime = CursorUtil.getColumnIndexOrThrow(_cursor, "dueTime");
+          final int _cursorIndexOfPriority = CursorUtil.getColumnIndexOrThrow(_cursor, "priority");
+          final int _cursorIndexOfStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "status");
+          final int _cursorIndexOfRepeatType = CursorUtil.getColumnIndexOrThrow(_cursor, "repeatType");
+          final int _cursorIndexOfListId = CursorUtil.getColumnIndexOrThrow(_cursor, "listId");
+          final int _cursorIndexOfIsImportant = CursorUtil.getColumnIndexOrThrow(_cursor, "isImportant");
+          final int _cursorIndexOfEstimatedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "estimatedPomodoros");
+          final int _cursorIndexOfCompletedPomodoros = CursorUtil.getColumnIndexOrThrow(_cursor, "completedPomodoros");
+          final int _cursorIndexOfDurationMinutes = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMinutes");
+          final int _cursorIndexOfSortOrder = CursorUtil.getColumnIndexOrThrow(_cursor, "sortOrder");
+          final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
+          final int _cursorIndexOfUpdatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "updatedAt");
+          final int _cursorIndexOfCompletedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "completedAt");
+          final Task _result;
+          if (_cursor.moveToFirst()) {
+            final long _tmpId;
+            _tmpId = _cursor.getLong(_cursorIndexOfId);
+            final String _tmpTitle;
+            _tmpTitle = _cursor.getString(_cursorIndexOfTitle);
+            final String _tmpDescription;
+            _tmpDescription = _cursor.getString(_cursorIndexOfDescription);
+            final LocalDate _tmpDueDate;
+            final String _tmp;
+            if (_cursor.isNull(_cursorIndexOfDueDate)) {
+              _tmp = null;
+            } else {
+              _tmp = _cursor.getString(_cursorIndexOfDueDate);
+            }
+            _tmpDueDate = __dataConverters.toLocalDate(_tmp);
+            final LocalDateTime _tmpDueTime;
+            final String _tmp_1;
+            if (_cursor.isNull(_cursorIndexOfDueTime)) {
+              _tmp_1 = null;
+            } else {
+              _tmp_1 = _cursor.getString(_cursorIndexOfDueTime);
+            }
+            _tmpDueTime = __dataConverters.toLocalDateTime(_tmp_1);
+            final Priority _tmpPriority;
+            final String _tmp_2;
+            _tmp_2 = _cursor.getString(_cursorIndexOfPriority);
+            _tmpPriority = __dataConverters.toPriority(_tmp_2);
+            final TaskStatus _tmpStatus;
+            final String _tmp_3;
+            _tmp_3 = _cursor.getString(_cursorIndexOfStatus);
+            _tmpStatus = __dataConverters.toTaskStatus(_tmp_3);
+            final RepeatType _tmpRepeatType;
+            final String _tmp_4;
+            _tmp_4 = _cursor.getString(_cursorIndexOfRepeatType);
+            _tmpRepeatType = __dataConverters.toRepeatType(_tmp_4);
+            final Long _tmpListId;
+            if (_cursor.isNull(_cursorIndexOfListId)) {
+              _tmpListId = null;
+            } else {
+              _tmpListId = _cursor.getLong(_cursorIndexOfListId);
+            }
+            final boolean _tmpIsImportant;
+            final int _tmp_5;
+            _tmp_5 = _cursor.getInt(_cursorIndexOfIsImportant);
+            _tmpIsImportant = _tmp_5 != 0;
+            final int _tmpEstimatedPomodoros;
+            _tmpEstimatedPomodoros = _cursor.getInt(_cursorIndexOfEstimatedPomodoros);
+            final int _tmpCompletedPomodoros;
+            _tmpCompletedPomodoros = _cursor.getInt(_cursorIndexOfCompletedPomodoros);
+            final Integer _tmpDurationMinutes;
+            if (_cursor.isNull(_cursorIndexOfDurationMinutes)) {
+              _tmpDurationMinutes = null;
+            } else {
+              _tmpDurationMinutes = _cursor.getInt(_cursorIndexOfDurationMinutes);
+            }
+            final int _tmpSortOrder;
+            _tmpSortOrder = _cursor.getInt(_cursorIndexOfSortOrder);
+            final LocalDateTime _tmpCreatedAt;
+            final String _tmp_6;
+            if (_cursor.isNull(_cursorIndexOfCreatedAt)) {
+              _tmp_6 = null;
+            } else {
+              _tmp_6 = _cursor.getString(_cursorIndexOfCreatedAt);
+            }
+            final LocalDateTime _tmp_7 = __dataConverters.toLocalDateTime(_tmp_6);
+            if (_tmp_7 == null) {
+              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
+            } else {
+              _tmpCreatedAt = _tmp_7;
+            }
+            final LocalDateTime _tmpUpdatedAt;
+            final String _tmp_8;
+            if (_cursor.isNull(_cursorIndexOfUpdatedAt)) {
+              _tmp_8 = null;
+            } else {
+              _tmp_8 = _cursor.getString(_cursorIndexOfUpdatedAt);
+            }
+            final LocalDateTime _tmp_9 = __dataConverters.toLocalDateTime(_tmp_8);
+            if (_tmp_9 == null) {
+              throw new IllegalStateException("Expected NON-NULL 'java.time.LocalDateTime', but it was NULL.");
+            } else {
+              _tmpUpdatedAt = _tmp_9;
+            }
+            final LocalDateTime _tmpCompletedAt;
+            final String _tmp_10;
+            if (_cursor.isNull(_cursorIndexOfCompletedAt)) {
+              _tmp_10 = null;
+            } else {
+              _tmp_10 = _cursor.getString(_cursorIndexOfCompletedAt);
+            }
+            _tmpCompletedAt = __dataConverters.toLocalDateTime(_tmp_10);
+            _result = new Task(_tmpId,_tmpTitle,_tmpDescription,_tmpDueDate,_tmpDueTime,_tmpPriority,_tmpStatus,_tmpRepeatType,_tmpListId,_tmpIsImportant,_tmpEstimatedPomodoros,_tmpCompletedPomodoros,_tmpDurationMinutes,_tmpSortOrder,_tmpCreatedAt,_tmpUpdatedAt,_tmpCompletedAt);
+          } else {
+            _result = null;
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+          _statement.release();
+        }
+      }
+    }, $completion);
   }
 
   @NonNull

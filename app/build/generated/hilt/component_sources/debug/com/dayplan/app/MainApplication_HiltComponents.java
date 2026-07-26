@@ -2,8 +2,12 @@ package com.dayplan.app;
 
 import androidx.hilt.work.HiltWrapper_WorkerFactoryModule;
 import com.dayplan.app.data.di.DatabaseModule;
-import com.dayplan.app.service.PomodoroWorker_HiltModule;
+import com.dayplan.app.receiver.BootReceiver_GeneratedInjector;
+import com.dayplan.app.service.PomodoroService_GeneratedInjector;
+import com.dayplan.app.service.TaskActionReceiver_GeneratedInjector;
+import com.dayplan.app.ui.ShareReceiverActivity_GeneratedInjector;
 import com.dayplan.app.ui.screens.calendar.CalendarViewModel_HiltModules;
+import com.dayplan.app.ui.screens.habits.HabitsViewModel_HiltModules;
 import com.dayplan.app.ui.screens.home.HomeViewModel_HiltModules;
 import com.dayplan.app.ui.screens.home.ListViewModel_HiltModules;
 import com.dayplan.app.ui.screens.pomodoro.PomodoroViewModel_HiltModules;
@@ -11,6 +15,7 @@ import com.dayplan.app.ui.screens.search.SearchViewModel_HiltModules;
 import com.dayplan.app.ui.screens.settings.SettingsViewModel_HiltModules;
 import com.dayplan.app.ui.screens.stats.StatsViewModel_HiltModules;
 import com.dayplan.app.ui.screens.task.TaskDetailViewModel_HiltModules;
+import com.dayplan.app.ui.screens.templates.TemplatesViewModel_HiltModules;
 import com.dayplan.app.widget.WidgetEntryPoint;
 import dagger.Binds;
 import dagger.Component;
@@ -141,12 +146,13 @@ public final class MainApplication_HiltComponents {
           HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule.class,
           HiltWrapper_WorkerFactoryModule.class,
           ActivityRetainedCBuilderModule.class,
-          ServiceCBuilderModule.class,
-          PomodoroWorker_HiltModule.class
+          ServiceCBuilderModule.class
       }
   )
   @Singleton
   public abstract static class SingletonC implements MainApplication_GeneratedInjector,
+      BootReceiver_GeneratedInjector,
+      TaskActionReceiver_GeneratedInjector,
       WidgetEntryPoint,
       FragmentGetContextFix.FragmentGetContextFixEntryPoint,
       HiltWrapper_ActivityRetainedComponentManager_ActivityRetainedComponentBuilderEntryPoint,
@@ -157,7 +163,8 @@ public final class MainApplication_HiltComponents {
 
   @Subcomponent
   @ServiceScoped
-  public abstract static class ServiceC implements ServiceComponent,
+  public abstract static class ServiceC implements PomodoroService_GeneratedInjector,
+      ServiceComponent,
       GeneratedComponent {
     @Subcomponent.Builder
     abstract interface Builder extends ServiceComponentBuilder {
@@ -167,6 +174,7 @@ public final class MainApplication_HiltComponents {
   @Subcomponent(
       modules = {
           CalendarViewModel_HiltModules.KeyModule.class,
+          HabitsViewModel_HiltModules.KeyModule.class,
           HiltWrapper_ActivityRetainedComponentManager_LifecycleModule.class,
           HiltWrapper_SavedStateHandleModule.class,
           HomeViewModel_HiltModules.KeyModule.class,
@@ -177,7 +185,8 @@ public final class MainApplication_HiltComponents {
           SearchViewModel_HiltModules.KeyModule.class,
           SettingsViewModel_HiltModules.KeyModule.class,
           StatsViewModel_HiltModules.KeyModule.class,
-          TaskDetailViewModel_HiltModules.KeyModule.class
+          TaskDetailViewModel_HiltModules.KeyModule.class,
+          TemplatesViewModel_HiltModules.KeyModule.class
       }
   )
   @ActivityRetainedScoped
@@ -200,6 +209,7 @@ public final class MainApplication_HiltComponents {
   )
   @ActivityScoped
   public abstract static class ActivityC implements MainActivity_GeneratedInjector,
+      ShareReceiverActivity_GeneratedInjector,
       ActivityComponent,
       DefaultViewModelFactories.ActivityEntryPoint,
       HiltWrapper_HiltViewModelFactory_ActivityCreatorEntryPoint,
@@ -214,6 +224,7 @@ public final class MainApplication_HiltComponents {
   @Subcomponent(
       modules = {
           CalendarViewModel_HiltModules.BindsModule.class,
+          HabitsViewModel_HiltModules.BindsModule.class,
           HiltWrapper_HiltViewModelFactory_ViewModelModule.class,
           HomeViewModel_HiltModules.BindsModule.class,
           ListViewModel_HiltModules.BindsModule.class,
@@ -221,7 +232,8 @@ public final class MainApplication_HiltComponents {
           SearchViewModel_HiltModules.BindsModule.class,
           SettingsViewModel_HiltModules.BindsModule.class,
           StatsViewModel_HiltModules.BindsModule.class,
-          TaskDetailViewModel_HiltModules.BindsModule.class
+          TaskDetailViewModel_HiltModules.BindsModule.class,
+          TemplatesViewModel_HiltModules.BindsModule.class
       }
   )
   @ViewModelScoped

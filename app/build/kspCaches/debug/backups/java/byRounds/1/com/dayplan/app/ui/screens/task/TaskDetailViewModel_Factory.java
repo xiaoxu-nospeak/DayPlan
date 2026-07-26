@@ -1,6 +1,8 @@
 package com.dayplan.app.ui.screens.task;
 
 import androidx.lifecycle.SavedStateHandle;
+import com.dayplan.app.data.repository.AttachmentRepository;
+import com.dayplan.app.data.repository.TagRepository;
 import com.dayplan.app.data.repository.TaskRepository;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -30,25 +32,36 @@ public final class TaskDetailViewModel_Factory implements Factory<TaskDetailView
 
   private final Provider<TaskRepository> taskRepositoryProvider;
 
+  private final Provider<TagRepository> tagRepositoryProvider;
+
+  private final Provider<AttachmentRepository> attachmentRepositoryProvider;
+
   public TaskDetailViewModel_Factory(Provider<SavedStateHandle> savedStateHandleProvider,
-      Provider<TaskRepository> taskRepositoryProvider) {
+      Provider<TaskRepository> taskRepositoryProvider,
+      Provider<TagRepository> tagRepositoryProvider,
+      Provider<AttachmentRepository> attachmentRepositoryProvider) {
     this.savedStateHandleProvider = savedStateHandleProvider;
     this.taskRepositoryProvider = taskRepositoryProvider;
+    this.tagRepositoryProvider = tagRepositoryProvider;
+    this.attachmentRepositoryProvider = attachmentRepositoryProvider;
   }
 
   @Override
   public TaskDetailViewModel get() {
-    return newInstance(savedStateHandleProvider.get(), taskRepositoryProvider.get());
+    return newInstance(savedStateHandleProvider.get(), taskRepositoryProvider.get(), tagRepositoryProvider.get(), attachmentRepositoryProvider.get());
   }
 
   public static TaskDetailViewModel_Factory create(
       Provider<SavedStateHandle> savedStateHandleProvider,
-      Provider<TaskRepository> taskRepositoryProvider) {
-    return new TaskDetailViewModel_Factory(savedStateHandleProvider, taskRepositoryProvider);
+      Provider<TaskRepository> taskRepositoryProvider,
+      Provider<TagRepository> tagRepositoryProvider,
+      Provider<AttachmentRepository> attachmentRepositoryProvider) {
+    return new TaskDetailViewModel_Factory(savedStateHandleProvider, taskRepositoryProvider, tagRepositoryProvider, attachmentRepositoryProvider);
   }
 
   public static TaskDetailViewModel newInstance(SavedStateHandle savedStateHandle,
-      TaskRepository taskRepository) {
-    return new TaskDetailViewModel(savedStateHandle, taskRepository);
+      TaskRepository taskRepository, TagRepository tagRepository,
+      AttachmentRepository attachmentRepository) {
+    return new TaskDetailViewModel(savedStateHandle, taskRepository, tagRepository, attachmentRepository);
   }
 }

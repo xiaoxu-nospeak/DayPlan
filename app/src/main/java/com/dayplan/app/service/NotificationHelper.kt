@@ -53,6 +53,25 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // Quick action: Complete
+        val completeIntent = Intent(context, TaskActionReceiver::class.java).apply {
+            action = TaskActionReceiver.ACTION_COMPLETE
+            putExtra(TaskActionReceiver.EXTRA_TASK_ID, task.id)
+        }
+        val completePending = PendingIntent.getBroadcast(
+            context, (task.id % Int.MAX_VALUE).toInt() + 10000, completeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        // Quick action: Snooze
+        val snoozeIntent = Intent(context, TaskActionReceiver::class.java).apply {
+            action = TaskActionReceiver.ACTION_SNOOZE
+            putExtra(TaskActionReceiver.EXTRA_TASK_ID, task.id)
+        }
+        val snoozePending = PendingIntent.getBroadcast(
+            context, (task.id % Int.MAX_VALUE).toInt() + 20000, snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(context.getString(R.string.notification_task_reminder_title))
@@ -63,6 +82,14 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                context.getString(R.string.notification_action_complete), completePending
+            )
+            .addAction(
+                android.R.drawable.ic_popup_reminder,
+                context.getString(R.string.notification_action_snooze), snoozePending
+            )
             .build()
 
         val manager = context.getSystemService(NotificationManager::class.java)

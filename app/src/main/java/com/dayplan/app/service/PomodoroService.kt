@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import com.dayplan.app.MainActivity
 import com.dayplan.app.R
 import com.dayplan.app.data.entity.PomodoroSession
+import com.dayplan.app.data.repository.PomodoroRepository
 import com.dayplan.app.data.repository.TaskRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,9 @@ class PomodoroService : Service() {
 
     @Inject
     lateinit var taskRepository: TaskRepository
+
+    @Inject
+    lateinit var pomodoroRepository: PomodoroRepository
 
     // ==================== Timer State (survives process-level ViewModel loss) ====================
 
@@ -158,10 +162,23 @@ class PomodoroService : Service() {
                 startForeground(NOTIFICATION_ID, buildNotification())
                 doStart()
             }
-            ACTION_PAUSE -> doPause()
-            ACTION_RESUME -> doResume()
-            ACTION_SKIP -> doSkip()
-            ACTION_RESET -> doReset()
+            ACTION_PAUSE, ACTION_RESUME, ACTION_SKIP, ACTION_RESET -> {
+                // Commands may arrive via startForegroundService while the service
+                // is not yet in the foreground; always promote to avoid
+                // ForegroundServiceDidNotStartInTimeException on API 34+.
+                startForeground(NOTIFICATION_ID, buildNotification())
+                when (intent.action) {
+                    ACTION_PAUSE -> doPause()
+                    ACTION_RESUME -> doResume()
+                    ACTION_SKIP -> doSkip()
+                    ACTION_RESET -> doReset()
+                }
+            }
+            else -> {
+                // Null intent after process death (START_STICKY redelivery):
+                // timer state lived in the process and is lost, so clean up.
+                stopSelf()
+            }
         }
         return START_STICKY
     }
@@ -203,12 +220,6 @@ class PomodoroService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val text = if (state.isBreak) {
-            getString(R.string.timer_notification_break, remaining)
-        } else {
-            getString(R.string.timer_notification_focus, remaining)
-        }
-
         val currentDuration = if (state.isBreak) {
             val isLong = state.completedCount > 0 && state.completedCount % state.longBreakInterval == 0
             if (isLong) state.longBreakDuration else state.shortBreakDuration
@@ -218,15 +229,27 @@ class PomodoroService : Service() {
         val totalSeconds = (currentDuration / 1000).toInt().coerceAtLeast(1)
         val elapsedSeconds = ((currentDuration - state.remainingMs) / 1000).toInt().coerceAtLeast(0)
 
+        val sessionLabel = if (state.isBreak) {
+            getString(R.string.break_time)
+        } else {
+            getString(R.string.focus_time)
+        }
+
         val builder = NotificationCompat.Builder(this, TIMER_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(getString(R.string.pomodoro_title))
-            .setContentText(text)
+            .setSmallIcon(if (state.isRunning) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause)
+            .setContentTitle(getString(R.string.timer_notification_title_enhanced, sessionLabel, remaining))
+            .setContentText(if (state.isBreak) {
+                getString(R.string.timer_notification_break_subtitle)
+            } else {
+                getString(R.string.timer_notification_focus_subtitle)
+            })
+            .setSubText(sessionLabel)
             .setOngoing(state.isRunning)
             .setOnlyAlertOnce(true)
             .setContentIntent(contentIntent)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setProgress(totalSeconds, elapsedSeconds, false)
+            .setSilent(true)
 
         // Action: Pause or Resume
         if (state.isRunning) {
@@ -248,6 +271,13 @@ class PomodoroService : Service() {
             android.R.drawable.ic_media_next,
             getString(R.string.timer_action_skip),
             actionPendingIntent(ACTION_SKIP, 2)
+        )
+
+        // Action: Reset
+        builder.addAction(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            getString(R.string.timer_action_reset),
+            actionPendingIntent(ACTION_RESET, 3)
         )
 
         return builder.build()
@@ -355,7 +385,7 @@ class PomodoroService : Service() {
             // Record pomodoro session
             state.taskId?.let { tId ->
                 taskRepository.incrementPomodoroCount(tId)
-                taskRepository.insertSession(
+                pomodoroRepository.insertSession(
                     PomodoroSession(
                         taskId = tId,
                         startTime = state.sessionStartTimestamp,

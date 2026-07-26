@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -149,11 +151,15 @@ fun PomodoroScreen(
                 }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val remainingTime = formatTime(uiState.remainingSeconds)
                     Text(
-                        text = formatTime(uiState.remainingSeconds),
+                        text = remainingTime,
                         fontSize = 56.sp,
                         fontWeight = FontWeight.Light,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics {
+                            contentDescription = "Timer: $remainingTime"
+                        }
                     )
                     if (uiState.taskTitle != null) {
                         Text(

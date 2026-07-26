@@ -6,10 +6,16 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.dayplan.app.data.AppDatabase
+import com.dayplan.app.data.dao.AttachmentDao
+import com.dayplan.app.data.dao.HabitDao
 import com.dayplan.app.data.dao.PomodoroDao
 import com.dayplan.app.data.dao.SubTaskDao
+import com.dayplan.app.data.dao.TagDao
 import com.dayplan.app.data.dao.TaskDao
 import com.dayplan.app.data.dao.TaskListDao
+import com.dayplan.app.data.dao.TaskTemplateDao
+import com.dayplan.app.data.migration.MIGRATION_2_3
+import com.dayplan.app.data.migration.MIGRATION_3_4
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,8 +37,9 @@ object DatabaseModule {
             AppDatabase::class.java,
             "dayplan_database"
         )
-            // TODO: Add proper migration strategies before any schema version bump.
-            //  fallbackToDestructiveMigration will destroy all user data on schema changes.
+            // Migrations preserve user data on schema changes.
+            // fallbackToDestructiveMigration remains as a last-resort safety net.
+            .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
             .fallbackToDestructiveMigration()
             .build()
     }
@@ -59,6 +66,30 @@ object DatabaseModule {
     @Singleton
     fun providePomodoroDao(database: AppDatabase): PomodoroDao {
         return database.pomodoroDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTagDao(database: AppDatabase): TagDao {
+        return database.tagDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAttachmentDao(database: AppDatabase): AttachmentDao {
+        return database.attachmentDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTaskTemplateDao(database: AppDatabase): TaskTemplateDao {
+        return database.taskTemplateDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHabitDao(database: AppDatabase): HabitDao {
+        return database.habitDao()
     }
 
     @Provides

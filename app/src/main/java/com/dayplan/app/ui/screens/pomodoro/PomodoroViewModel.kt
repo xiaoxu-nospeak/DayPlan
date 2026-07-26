@@ -1,11 +1,6 @@
 package com.dayplan.app.ui.screens.pomodoro
 
 import android.app.Application
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.IBinder
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -55,24 +50,12 @@ class PomodoroViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PomodoroUiState())
     val uiState: StateFlow<PomodoroUiState> = _uiState.asStateFlow()
 
-    private var isBound = false
-    private val serviceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            isBound = true
-            syncStateFromService()
-            collectServiceState()
-            collectServiceEvents()
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            isBound = false
-        }
-    }
-
     init {
         taskId?.let { loadTask(it) }
         loadSettingsFromDataStore()
-        bindToServiceIfRunning()
+        syncStateFromService()
+        collectServiceState()
+        collectServiceEvents()
     }
 
     // ==================== DataStore settings ====================
@@ -111,22 +94,7 @@ class PomodoroViewModel @Inject constructor(
         loadTask(taskId)
     }
 
-    // ==================== Service binding ====================
-
-    private fun bindToServiceIfRunning() {
-        val currentState = PomodoroService.timerState.value
-        if (currentState.isRunning || currentState.remainingMs > 0) {
-            val intent = Intent(getApplication(), PomodoroService::class.java)
-            getApplication<Application>().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
-        }
-    }
-
-    private fun ensureBound() {
-        if (!isBound) {
-            val intent = Intent(getApplication(), PomodoroService::class.java)
-            getApplication<Application>().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
-        }
-    }
+    // ==================== Service state (via Companion Object) ====================
 
     private fun syncStateFromService() {
         val ts = PomodoroService.timerState.value
@@ -185,7 +153,6 @@ class PomodoroViewModel @Inject constructor(
 
     fun start() {
         if (_uiState.value.isRunning) return
-        ensureBound()
         val settings = _uiState.value.settings
         PomodoroService.start(
             getApplication(),
@@ -243,7 +210,6 @@ class PomodoroViewModel @Inject constructor(
                 }
             )
         }
-        // Persist to DataStore
         viewModelScope.launch {
             dataStore.edit { prefs ->
                 prefs[SettingsKeys.WORK_DURATION] = (settings.workDuration / 60_000).toInt()
@@ -251,20 +217,6 @@ class PomodoroViewModel @Inject constructor(
                 prefs[SettingsKeys.LONG_BREAK] = (settings.longBreak / 60_000).toInt()
                 prefs[SettingsKeys.LONG_BREAK_INTERVAL] = settings.longBreakInterval
             }
-        }
-    }
-
-    // ==================== Cleanup ====================
-
-    override fun onCleared() {
-        super.onCleared()
-        if (isBound) {
-            try {
-                getApplication<Application>().unbindService(serviceConnection)
-            } catch (_: Exception) {
-                // Service may already be disconnected
-            }
-            isBound = false
         }
     }
 }

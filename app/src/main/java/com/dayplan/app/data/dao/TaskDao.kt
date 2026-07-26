@@ -53,12 +53,6 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE priority = :priority ORDER BY sortOrder ASC, createdAt DESC")
     fun getTasksByPriority(priority: Priority): Flow<List<Task>>
 
-    @Query("SELECT * FROM tasks WHERE dueDate < :today AND status != 'COMPLETED' AND status != 'CANCELLED' ORDER BY dueDate ASC")
-    fun getOverdueTasks(today: String): Flow<List<Task>>
-
-    @Query("SELECT * FROM tasks WHERE dueDate = :today ORDER BY dueTime ASC")
-    fun getTodayTasks(today: String): Flow<List<Task>>
-
     @Query("SELECT * FROM tasks WHERE isImportant = 1 AND status != 'COMPLETED' AND status != 'CANCELLED' ORDER BY sortOrder ASC, createdAt DESC")
     fun getImportantTasks(): Flow<List<Task>>
 

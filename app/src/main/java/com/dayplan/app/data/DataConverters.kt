@@ -1,6 +1,7 @@
 package com.dayplan.app.data
 
 import androidx.room.TypeConverter
+import com.dayplan.app.data.entity.HabitFrequency
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -56,4 +57,12 @@ class DataConverters {
     @TypeConverter
     fun toRepeatType(value: String): com.dayplan.app.data.entity.RepeatType =
         try { com.dayplan.app.data.entity.RepeatType.valueOf(value) } catch (_: Exception) { com.dayplan.app.data.entity.RepeatType.NONE }
+
+    @TypeConverter
+    fun fromHabitFrequency(value: HabitFrequency?): String? = value?.name
+
+    @TypeConverter
+    fun toHabitFrequency(value: String?): HabitFrequency? = value?.let {
+        try { HabitFrequency.valueOf(it) } catch (_: Exception) { HabitFrequency.DAILY }
+    }
 }

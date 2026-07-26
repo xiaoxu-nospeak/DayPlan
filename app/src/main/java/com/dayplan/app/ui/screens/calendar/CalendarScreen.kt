@@ -1,7 +1,7 @@
 package com.dayplan.app.ui.screens.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +52,7 @@ import com.dayplan.app.ui.theme.DayPlanSpacing
 import com.dayplan.app.util.DateUtils
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
@@ -58,11 +61,13 @@ import java.util.Locale
 @Composable
 fun CalendarScreen(
     onTaskClick: (Long) -> Unit,
-    onAddTask: (LocalDate) -> Unit,
+    onAddTask: (LocalDate, LocalTime?) -> Unit,
     onToggleComplete: (Long) -> Unit = {},
     viewModel: CalendarViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val taskLists by viewModel.taskLists.collectAsStateWithLifecycle()
+    val listMap = taskLists.associateBy { it.id }
 
     Scaffold(
         topBar = {
@@ -74,6 +79,18 @@ fun CalendarScreen(
                         fontWeight = FontWeight.Bold
                     )
                 },
+                actions = {
+                    TextButton(onClick = { viewModel.toggleViewMode() }) {
+                        Text(
+                            text = when {
+                                uiState.isDayView -> stringResource(R.string.calendar_month)
+                                uiState.isWeekView -> stringResource(R.string.calendar_day)
+                                else -> stringResource(R.string.calendar_week)
+                            },
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -81,35 +98,64 @@ fun CalendarScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { onAddTask(uiState.selectedDate) },
+                onClick = { onAddTask(uiState.selectedDate, null) },
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_task))
             }
         }
     ) { paddingValues ->
+        if (uiState.isDayView) {
+            DayTimelineView(
+                selectedDate = uiState.selectedDate,
+                tasks = uiState.tasksForDate,
+                listMap = listMap,
+                onTaskClick = onTaskClick,
+                onCreateAt = { time -> onAddTask(uiState.selectedDate, time) },
+                onReschedule = { taskId, time -> viewModel.rescheduleTask(taskId, time) },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            )
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Month navigation header
-            MonthHeader(
-                currentMonth = uiState.currentMonth,
-                onPreviousMonth = { viewModel.navigateMonth(-1) },
-                onNextMonth = { viewModel.navigateMonth(1) }
-            )
+            // Calendar view: Week or Month
+            if (uiState.isWeekView) {
+                WeekView(
+                    weekDays = uiState.weekDays,
+                    selectedDate = uiState.selectedDate,
+                    monthDays = uiState.monthDays,
+                    monthDayColors = uiState.monthDayColors,
+                    onDateSelected = { viewModel.selectDate(it) },
+                    onDateDoubleTapped = { onAddTask(it, null) },
+                    onPreviousWeek = { viewModel.navigateWeek(-1) },
+                    onNextWeek = { viewModel.navigateWeek(1) }
+                )
+            } else {
+                // Month navigation header
+                MonthHeader(
+                    currentMonth = uiState.currentMonth,
+                    onPreviousMonth = { viewModel.navigateMonth(-1) },
+                    onNextMonth = { viewModel.navigateMonth(1) }
+                )
 
-            // Day of week labels
-            DayOfWeekRow()
+                // Day of week labels
+                DayOfWeekRow()
 
-            // Calendar grid
-            CalendarGrid(
-                currentMonth = uiState.currentMonth,
-                selectedDate = uiState.selectedDate,
-                monthDays = uiState.monthDays,
-                onDateSelected = { viewModel.selectDate(it) }
-            )
+                // Calendar grid
+                CalendarGrid(
+                    currentMonth = uiState.currentMonth,
+                    selectedDate = uiState.selectedDate,
+                    monthDays = uiState.monthDays,
+                    monthDayColors = uiState.monthDayColors,
+                    onDateSelected = { viewModel.selectDate(it) },
+                    onDateDoubleTapped = { onAddTask(it, null) }
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -147,7 +193,7 @@ fun CalendarScreen(
                     ) { task ->
                         TaskItem(
                             task = task,
-                            onToggleComplete = { onToggleComplete(task.id) },
+                            onToggleComplete = { viewModel.toggleTaskComplete(task.id) },
                             onClick = { onTaskClick(task.id) },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -156,6 +202,7 @@ fun CalendarScreen(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -218,7 +265,9 @@ private fun CalendarGrid(
     currentMonth: YearMonth,
     selectedDate: LocalDate,
     monthDays: Map<LocalDate, Int>,
-    onDateSelected: (LocalDate) -> Unit
+    monthDayColors: Map<LocalDate, List<Long>>,
+    onDateSelected: (LocalDate) -> Unit,
+    onDateDoubleTapped: (LocalDate) -> Unit
 ) {
     val firstDayOfMonth = currentMonth.atDay(1)
     val daysInMonth = currentMonth.lengthOfMonth()
@@ -246,12 +295,18 @@ private fun CalendarGrid(
                             val isSelected = date == selectedDate
                             val isToday = date == LocalDate.now()
                             val taskCount = monthDays[date] ?: 0
+                            val dotColors = monthDayColors[date] ?: emptyList()
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .clickable { onDateSelected(date) }
+                                    .pointerInput(date) {
+                                        detectTapGestures(
+                                            onTap = { onDateSelected(date) },
+                                            onDoubleTap = { onDateDoubleTapped(date) }
+                                        )
+                                    }
                                     .padding(4.dp)
                             ) {
                                 Box(
@@ -283,19 +338,142 @@ private fun CalendarGrid(
                                     )
                                 }
                                 if (taskCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) {
-                                                    MaterialTheme.colorScheme.onPrimary
-                                                } else {
-                                                    MaterialTheme.colorScheme.primary
-                                                }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        dotColors.take(3).forEach { colorLong ->
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(6.dp)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                        else Color(colorLong)
+                                                    )
                                             )
-                                    )
+                                        }
+                                    }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekView(
+    weekDays: List<LocalDate>,
+    selectedDate: LocalDate,
+    monthDays: Map<LocalDate, Int>,
+    monthDayColors: Map<LocalDate, List<Long>>,
+    onDateSelected: (LocalDate) -> Unit,
+    onDateDoubleTapped: (LocalDate) -> Unit,
+    onPreviousWeek: () -> Unit,
+    onNextWeek: () -> Unit
+) {
+    Column {
+        // Week navigation
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(onClick = onPreviousWeek) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = stringResource(R.string.previous_week)
+                )
+            }
+            Text(
+                text = "${weekDays.first().month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} - ${weekDays.last().month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            IconButton(onClick = onNextWeek) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = stringResource(R.string.next_week)
+                )
+            }
+        }
+
+        // Day columns
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DayPlanSpacing.sm),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            weekDays.forEach { date ->
+                val isSelected = date == selectedDate
+                val isToday = date == LocalDate.now()
+                val taskCount = monthDays[date] ?: 0
+                val dotColors = monthDayColors[date] ?: emptyList()
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.small)
+                        .pointerInput(date) {
+                            detectTapGestures(
+                                onTap = { onDateSelected(date) },
+                                onDoubleTap = { onDateDoubleTapped(date) }
+                            )
+                        }
+                        .padding(vertical = 8.dp)
+                ) {
+                    Text(
+                        text = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    isSelected -> MaterialTheme.colorScheme.primary
+                                    isToday -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> Color.Transparent
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = date.dayOfMonth.toString(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = when {
+                                isSelected -> MaterialTheme.colorScheme.onPrimary
+                                isToday -> MaterialTheme.colorScheme.onPrimaryContainer
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                    }
+                    if (taskCount > 0) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            dotColors.take(3).forEach { colorLong ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                            else Color(colorLong)
+                                        )
+                                )
                             }
                         }
                     }

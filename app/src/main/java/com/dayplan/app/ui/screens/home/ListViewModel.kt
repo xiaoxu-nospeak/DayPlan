@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,7 +23,9 @@ data class ListUiState(
     val tasks: List<Task> = emptyList(),
     val isEditing: Boolean = false,
     val isLoading: Boolean = true,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val selectedTaskIds: Set<Long> = emptySet(),
+    val isBatchMode: Boolean = false
 )
 
 @HiltViewModel
@@ -38,18 +41,25 @@ class ListViewModel @Inject constructor(
     private val _isEditing = MutableStateFlow(false)
     private val _isLoading = MutableStateFlow(true)
     private val _isDeleted = MutableStateFlow(false)
+    private val _selectedTaskIds = MutableStateFlow<Set<Long>>(emptySet())
 
     val uiState: StateFlow<ListUiState> = combine(
-        _taskList, _tasks, _isEditing, _isLoading, _isDeleted
+        _taskList, _tasks, _isEditing, _isLoading, _isDeleted, _selectedTaskIds
     ) { values ->
+        val selectedIds = values[5] as Set<Long>
         ListUiState(
             taskList = values[0] as TaskList?,
             tasks = values[1] as List<Task>,
             isEditing = values[2] as Boolean,
             isLoading = values[3] as Boolean,
-            isDeleted = values[4] as Boolean
+            isDeleted = values[4] as Boolean,
+            selectedTaskIds = selectedIds,
+            isBatchMode = selectedIds.isNotEmpty()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListUiState())
+
+    val taskLists: StateFlow<List<TaskList>> = taskRepository.getAllLists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         loadList()
@@ -93,6 +103,14 @@ class ListViewModel @Inject constructor(
         }
     }
 
+    fun postponeTask(taskId: Long) {
+        viewModelScope.launch {
+            val task = _tasks.value.find { it.id == taskId } ?: return@launch
+            val tomorrow = java.time.LocalDate.now().plusDays(1)
+            taskRepository.updateTask(task.copy(dueDate = tomorrow, updatedAt = java.time.LocalDateTime.now()))
+        }
+    }
+
     fun deleteTask(taskId: Long) {
         viewModelScope.launch {
             taskRepository.deleteTaskById(taskId)
@@ -101,5 +119,49 @@ class ListViewModel @Inject constructor(
 
     fun clearDeletedFlag() {
         _isDeleted.value = false
+    }
+
+    fun toggleTaskSelection(taskId: Long) {
+        _selectedTaskIds.update { current ->
+            if (taskId in current) current - taskId else current + taskId
+        }
+    }
+
+    fun selectAllTasks() {
+        _selectedTaskIds.value = uiState.value.tasks.map { it.id }.toSet()
+    }
+
+    fun clearSelection() {
+        _selectedTaskIds.value = emptySet()
+    }
+
+    fun batchDeleteTasks() {
+        viewModelScope.launch {
+            val ids = _selectedTaskIds.value.toList()
+            ids.forEach { taskRepository.deleteTaskById(it) }
+            _selectedTaskIds.value = emptySet()
+        }
+    }
+
+    fun batchMoveTasks(listId: Long?) {
+        viewModelScope.launch {
+            val ids = _selectedTaskIds.value.toList()
+            ids.forEach { id ->
+                val task = _tasks.value.find { it.id == id } ?: return@forEach
+                taskRepository.updateTask(task.copy(listId = listId))
+            }
+            _selectedTaskIds.value = emptySet()
+        }
+    }
+
+    suspend fun moveTask(fromIndex: Int, toIndex: Int) {
+        val currentTasks = uiState.value.tasks.toMutableList()
+        if (fromIndex in currentTasks.indices && toIndex in currentTasks.indices) {
+            val item = currentTasks.removeAt(fromIndex)
+            currentTasks.add(toIndex, item)
+            currentTasks.forEachIndexed { index, task ->
+                taskRepository.updateTaskSortOrder(task.id, index)
+            }
+        }
     }
 }

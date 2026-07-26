@@ -6,10 +6,14 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
@@ -30,10 +34,15 @@ import com.dayplan.app.ui.screens.pomodoro.PomodoroScreen
 import com.dayplan.app.ui.screens.pomodoro.PomodoroViewModel
 import com.dayplan.app.ui.screens.search.SearchScreen
 import com.dayplan.app.ui.screens.search.SearchViewModel
+import com.dayplan.app.ui.screens.settings.PrivacyPolicyScreen
 import com.dayplan.app.ui.screens.settings.SettingsScreen
 import com.dayplan.app.ui.screens.stats.StatisticsScreen
 import com.dayplan.app.ui.screens.task.TaskDetailScreen
 import com.dayplan.app.ui.screens.task.TaskDetailViewModel
+import com.dayplan.app.ui.screens.templates.TemplatesScreen
+import com.dayplan.app.ui.screens.templates.TemplatesViewModel
+import com.dayplan.app.ui.screens.habits.HabitsScreen
+import com.dayplan.app.ui.screens.habits.HabitsViewModel
 
 private val defaultEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
     slideIntoContainer(
@@ -75,29 +84,13 @@ fun SetupNavigation(navController: NavHostController) {
         Route.Settings.route
     )
 
-    Scaffold(
-        bottomBar = {
-            if (showBottomBar) {
-                BottomNavBar(
-                    currentRoute = currentRoute,
-                    onNavigate = { route ->
-                        if (route != currentRoute) {
-                            navController.navigate(route) {
-                                popUpTo(Route.Home.route) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    }
-                )
-            }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Route.Home.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = Route.Home.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
         // Home Screen
         composable(
             route = Route.Home.route,
@@ -120,6 +113,15 @@ fun SetupNavigation(navController: NavHostController) {
                 onNavigateToSearch = {
                     navController.navigate(Route.Search.route)
                 },
+                onNavigateToTemplates = {
+                    navController.navigate(Route.Templates.route)
+                },
+                onNavigateToHabits = {
+                    navController.navigate(Route.Habits.route)
+                },
+                onNavigateToPomodoro = { taskId ->
+                    navController.navigate(Route.Pomodoro.createRoute(taskId))
+                },
                 viewModel = viewModel
             )
         }
@@ -134,13 +136,15 @@ fun SetupNavigation(navController: NavHostController) {
                 },
                 navArgument("dueDate") {
                     type = NavType.LongType
-                    nullable = true
-                    defaultValue = null
+                    defaultValue = -1L
+                },
+                navArgument("dueTime") {
+                    type = NavType.LongType
+                    defaultValue = -1L
                 },
                 navArgument("listId") {
                     type = NavType.LongType
-                    nullable = true
-                    defaultValue = null
+                    defaultValue = -1L
                 }
             ),
             enterTransition = defaultEnterTransition,
@@ -173,8 +177,13 @@ fun SetupNavigation(navController: NavHostController) {
                 onTaskClick = { taskId ->
                     navController.navigate(Route.TaskDetail.createRoute(taskId))
                 },
-                onAddTask = { date ->
-                    navController.navigate(Route.TaskDetail.createRoute(dueDate = date.toEpochDay()))
+                onAddTask = { date, time ->
+                    navController.navigate(
+                        Route.TaskDetail.createRoute(
+                            dueDate = date.toEpochDay(),
+                            dueTime = time?.toSecondOfDay()?.toLong()
+                        )
+                    )
                 },
                 onToggleComplete = { taskId ->
                     viewModel.toggleTaskComplete(taskId)
@@ -243,7 +252,11 @@ fun SetupNavigation(navController: NavHostController) {
             popEnterTransition = defaultPopEnterTransition,
             popExitTransition = defaultPopExitTransition
         ) {
-            SettingsScreen()
+            SettingsScreen(
+                onNavigateToPrivacyPolicy = {
+                    navController.navigate(Route.PrivacyPolicy.route)
+                }
+            )
         }
 
         // List View Screen
@@ -274,6 +287,73 @@ fun SetupNavigation(navController: NavHostController) {
                 viewModel = viewModel
             )
         }
-    }
+
+        // Templates Screen
+        composable(
+            route = Route.Templates.route,
+            enterTransition = defaultEnterTransition,
+            exitTransition = defaultExitTransition,
+            popEnterTransition = defaultPopEnterTransition,
+            popExitTransition = defaultPopExitTransition
+        ) {
+            val viewModel: TemplatesViewModel = hiltViewModel()
+            LaunchedEffect(Unit) {
+                viewModel.templateUsedEvent.collect { taskId ->
+                    navController.navigate(Route.TaskDetail.createRoute(taskId))
+                }
+            }
+            TemplatesScreen(
+                onUseTemplate = { templateId ->
+                    val template = viewModel.uiState.value.templates.find { it.id == templateId }
+                    if (template != null) {
+                        viewModel.useTemplate(template)
+                    }
+                },
+                viewModel = viewModel
+            )
+        }
+
+        // Habits Screen
+        composable(
+            route = Route.Habits.route,
+            enterTransition = defaultEnterTransition,
+            exitTransition = defaultExitTransition,
+            popEnterTransition = defaultPopEnterTransition,
+            popExitTransition = defaultPopExitTransition
+        ) {
+            HabitsScreen()
+        }
+
+        // Privacy Policy Screen
+        composable(
+            route = Route.PrivacyPolicy.route,
+            enterTransition = defaultEnterTransition,
+            exitTransition = defaultExitTransition,
+            popEnterTransition = defaultPopEnterTransition,
+            popExitTransition = defaultPopExitTransition
+        ) {
+            PrivacyPolicyScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        }
+        }
+
+        // Glass nav bar overlay
+        if (showBottomBar) {
+            BottomNavBar(
+                currentRoute = currentRoute,
+                onNavigate = { route ->
+                    if (route != currentRoute) {
+                        navController.navigate(route) {
+                            popUpTo(Route.Home.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
     }
 }

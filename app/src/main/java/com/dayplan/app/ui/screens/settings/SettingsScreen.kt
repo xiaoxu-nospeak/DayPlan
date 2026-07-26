@@ -2,8 +2,10 @@ package com.dayplan.app.ui.screens.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,10 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
@@ -48,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -79,6 +87,7 @@ import androidx.datastore.core.DataStore
 // Preference keys
 object SettingsKeys {
     val DARK_MODE = stringPreferencesKey("dark_mode")
+    val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     val WORK_DURATION = intPreferencesKey("pomodoro_work_duration")
     val SHORT_BREAK = intPreferencesKey("pomodoro_short_break")
     val LONG_BREAK = intPreferencesKey("pomodoro_long_break")
@@ -94,6 +103,7 @@ enum class DarkModeOption {
 
 data class SettingsUiState(
     val darkMode: DarkModeOption = DarkModeOption.SYSTEM,
+    val dynamicColor: Boolean = true,
     val workDuration: Int = 25,
     val shortBreak: Int = 5,
     val longBreak: Int = 15,
@@ -152,6 +162,7 @@ class SettingsViewModel @Inject constructor(
             } catch (_: Exception) {
                 DarkModeOption.SYSTEM
             },
+            dynamicColor = prefs[SettingsKeys.DYNAMIC_COLOR] ?: true,
             workDuration = prefs[SettingsKeys.WORK_DURATION] ?: 25,
             shortBreak = prefs[SettingsKeys.SHORT_BREAK] ?: 5,
             longBreak = prefs[SettingsKeys.LONG_BREAK] ?: 15,
@@ -167,6 +178,12 @@ class SettingsViewModel @Inject constructor(
     fun setDarkMode(option: DarkModeOption) {
         viewModelScope.launch {
             dataStore.edit { it[SettingsKeys.DARK_MODE] = option.name }
+        }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStore.edit { it[SettingsKeys.DYNAMIC_COLOR] = enabled }
         }
     }
 
@@ -205,6 +222,7 @@ class SettingsViewModel @Inject constructor(
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit = {},
+    onNavigateToPrivacyPolicy: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -314,6 +332,14 @@ fun SettingsScreen(
                                 DarkModeOption.DARK -> stringResource(R.string.dark_mode_dark)
                             },
                             onClick = { showDarkModeDialog = true }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = DayPlanSpacing.cardPadding))
+                        SettingsToggleRow(
+                            icon = Icons.Filled.Palette,
+                            title = stringResource(R.string.dynamic_color_label),
+                            subtitle = if (uiState.dynamicColor) stringResource(R.string.dynamic_color_enabled) else stringResource(R.string.dynamic_color_disabled),
+                            checked = uiState.dynamicColor,
+                            onCheckedChange = { viewModel.setDynamicColor(it) }
                         )
                     }
                 }
@@ -434,20 +460,140 @@ fun SettingsScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
                 ) {
-                    Column {
+                    Column(modifier = Modifier.padding(DayPlanSpacing.cardPadding)) {
                         val context = LocalContext.current
                         val versionName = remember {
                             try {
                                 context.packageManager
-                                    .getPackageInfo(context.packageName, 0).versionName ?: "1.3.0"
-                            } catch (e: Exception) { "1.3.0" }
+                                    .getPackageInfo(context.packageName, 0).versionName ?: "1.4.0"
+                            } catch (e: Exception) { "1.4.0" }
                         }
-                        SettingsRow(
-                            icon = Icons.Filled.Info,
-                            title = stringResource(R.string.app_name),
-                            subtitle = stringResource(R.string.version_format, versionName),
-                            onClick = {}
+
+                        // App name + version
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        Text(
+                            text = stringResource(R.string.version_format, versionName),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Author
+                        Text(
+                            text = stringResource(R.string.about_author_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.about_author_name),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Tech stack
+                        Text(
+                            text = stringResource(R.string.about_tech_stack_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        val techStack = listOf(
+                            "Kotlin",
+                            "Jetpack Compose + Material 3",
+                            "Room 2.6.1 (SQLite)",
+                            "Hilt (DI)",
+                            "Navigation Compose",
+                            "Glance (App Widget)",
+                            "DataStore Preferences",
+                            "Coroutines + Flow",
+                            "Reorderable 2.4.3"
+                        )
+                        techStack.forEach { tech ->
+                            Row(
+                                modifier = Modifier.padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                            CircleShape
+                                        )
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = tech,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Feedback button
+                        val feedbackSubject = "DayPlan ${stringResource(R.string.feedback_subject_suffix)}"
+                        val feedbackChooserTitle = stringResource(R.string.feedback_choose_app)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                        data = Uri.parse("mailto:xuwenze0625@163.com")
+                                        putExtra(Intent.EXTRA_SUBJECT, feedbackSubject)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, feedbackChooserTitle))
+                                }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Email,
+                                contentDescription = stringResource(R.string.feedback_button),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.feedback_button),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        // Privacy policy entry
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onNavigateToPrivacyPolicy() }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PrivacyTip,
+                                contentDescription = stringResource(R.string.privacy_policy_title),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.privacy_policy_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -530,7 +676,8 @@ private fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconTint: Color = MaterialTheme.colorScheme.primary
 ) {
     Row(
         modifier = Modifier
@@ -539,12 +686,19 @@ private fun SettingsRow(
             .padding(DayPlanSpacing.cardPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(iconTint.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Spacer(modifier = Modifier.width(DayPlanSpacing.cardPadding))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -567,7 +721,8 @@ private fun SettingsToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    iconTint: Color = MaterialTheme.colorScheme.primary
 ) {
     Row(
         modifier = Modifier
@@ -575,12 +730,19 @@ private fun SettingsToggleRow(
             .padding(DayPlanSpacing.cardPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(iconTint.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Spacer(modifier = Modifier.width(DayPlanSpacing.cardPadding))
         Column(modifier = Modifier.weight(1f)) {
             Text(

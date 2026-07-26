@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -48,10 +49,40 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+        <activity
+            android:name="com.dayplan.app.ui.ShareReceiverActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.DayPlan" >
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name="com.dayplan.app.service.ReminderReceiver"
             android:exported="false" />
+        <receiver
+            android:name="com.dayplan.app.service.TaskActionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dayplan.app.receiver.BootReceiver"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name="com.dayplan.app.widget.DayPlanWidgetReceiver"
             android:exported="true" >
@@ -63,6 +94,15 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/dayplan_widget_info" />
         </receiver>
+
+        <service
+            android:name="com.dayplan.app.service.PomodoroService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Pomodoro focus timer that must keep counting down and notify the user even when the app is in the background" />
+        </service>
 
         <provider
             android:name="androidx.startup.InitializationProvider"

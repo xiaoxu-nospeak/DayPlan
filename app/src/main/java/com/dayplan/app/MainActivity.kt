@@ -17,9 +17,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.navigation.compose.rememberNavController
 import com.dayplan.app.ui.navigation.Route
@@ -38,7 +38,6 @@ class MainActivity : ComponentActivity() {
     private val pendingNavigationIntent = mutableStateOf<Intent?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -47,8 +46,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val darkMode by rememberDarkModePreference(dataStore)
+            val dynamicColor by rememberDynamicColorPreference(dataStore)
 
-            DayPlanTheme(darkTheme = darkMode) {
+            DayPlanTheme(darkTheme = darkMode, dynamicColor = dynamicColor) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
                         val addTask = navIntent.getBooleanExtra("addTask", false)
                         val openPomodoro = navIntent.getBooleanExtra("openPomodoro", false)
                         val pomodoroTaskId = navIntent.getLongExtra("pomodoroTaskId", -1L)
+                        val openHabits = navIntent.getBooleanExtra("openHabits", false)
 
                         when {
                             addTask -> {
@@ -74,6 +75,9 @@ class MainActivity : ComponentActivity() {
                             openPomodoro -> {
                                 val routeTaskId = if (pomodoroTaskId > 0) pomodoroTaskId else null
                                 navController.navigate(Route.Pomodoro.createRoute(routeTaskId))
+                            }
+                            openHabits -> {
+                                navController.navigate(Route.Habits.route)
                             }
                         }
                         // Clear so the same intent doesn't trigger navigation again
@@ -109,4 +113,17 @@ private fun rememberDarkModePreference(dataStore: DataStore<Preferences>): State
     }
 
     return flow.collectAsState(initial = systemDarkMode)
+}
+
+@Composable
+private fun rememberDynamicColorPreference(dataStore: DataStore<Preferences>): State<Boolean> {
+    val dynamicColorKey = booleanPreferencesKey("dynamic_color")
+
+    val flow = remember(dataStore) {
+        dataStore.data.map { prefs ->
+            prefs[dynamicColorKey] ?: true
+        }
+    }
+
+    return flow.collectAsState(initial = true)
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dayplan.app.data.entity.Priority
 import com.dayplan.app.data.entity.TaskStatus
+import com.dayplan.app.data.repository.PomodoroRepository
 import com.dayplan.app.data.repository.TaskRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 enum class StatsPeriod {
@@ -33,6 +33,7 @@ data class PomodoroStats(
 data class StatsUiState(
     val totalTasks: Int = 0,
     val completedTasks: Int = 0,
+    val previousPeriodCompleted: Int = 0,
     val completionRate: Float = 0f,
     val tasksByPriority: Map<Priority, Int> = emptyMap(),
     val weeklyCompletion: List<DateCount> = emptyList(),
@@ -45,7 +46,8 @@ data class StatsUiState(
 
 @HiltViewModel
 class StatsViewModel @Inject constructor(
-    private val taskRepository: TaskRepository
+    private val taskRepository: TaskRepository,
+    private val pomodoroRepository: PomodoroRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StatsUiState())
@@ -87,12 +89,33 @@ class StatsViewModel @Inject constructor(
             val completedTasks = filteredTasks.count { it.status == TaskStatus.COMPLETED }
             val completionRate = if (totalTasks > 0) completedTasks.toFloat() / totalTasks else 0f
 
+            // Compute previous period completions for week-over-week comparison
+            val previousPeriodCompleted = when (period) {
+                StatsPeriod.WEEK -> {
+                    val prevStart = LocalDate.now().minusDays(14)
+                    val prevEnd = LocalDate.now().minusDays(7)
+                    allTasks.count { task ->
+                        val d = task.completedAt?.toLocalDate()
+                        d != null && !d.isBefore(prevStart) && d.isBefore(prevEnd)
+                    }
+                }
+                StatsPeriod.MONTH -> {
+                    val prevStart = LocalDate.now().minusMonths(2)
+                    val prevEnd = LocalDate.now().minusMonths(1)
+                    allTasks.count { task ->
+                        val d = task.completedAt?.toLocalDate()
+                        d != null && !d.isBefore(prevStart) && d.isBefore(prevEnd)
+                    }
+                }
+                StatsPeriod.ALL -> 0
+            }
+
             val tasksByPriority = Priority.entries.associateWith { priority ->
                 filteredTasks.count { it.priority == priority }
             }
 
             val weeklyCompletion = buildWeeklyCompletion(allTasks)
-            val pomodoroStats = buildPomodoroStats(allTasks)
+            val pomodoroStats = buildPomodoroStats()
             val dailyPomodoros = buildDailyPomodoros()
             val streakDays = calculateStreak(allTasks)
 
@@ -100,6 +123,7 @@ class StatsViewModel @Inject constructor(
                 it.copy(
                     totalTasks = totalTasks,
                     completedTasks = completedTasks,
+                    previousPeriodCompleted = previousPeriodCompleted,
                     completionRate = completionRate,
                     tasksByPriority = tasksByPriority,
                     weeklyCompletion = weeklyCompletion,
@@ -128,7 +152,7 @@ class StatsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun buildPomodoroStats(tasks: List<com.dayplan.app.data.entity.Task>): PomodoroStats {
+    private suspend fun buildPomodoroStats(): PomodoroStats {
         val today = LocalDate.now()
         val period = _uiState.value.selectedPeriod
         val startDate = when (period) {
@@ -138,7 +162,7 @@ class StatsViewModel @Inject constructor(
         }
         val startMillis = startDate.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val endMillis = System.currentTimeMillis()
-        val sessions = taskRepository.getSessionsInDateRange(startMillis, endMillis).first()
+        val sessions = pomodoroRepository.getSessionsInDateRange(startMillis, endMillis).first()
         val todayStart = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val todaySessions = sessions.filter { it.startTime >= todayStart }
 
@@ -152,7 +176,7 @@ class StatsViewModel @Inject constructor(
 
     private suspend fun buildDailyPomodoros(): List<DateCount> {
         val today = LocalDate.now()
-        val sessions = taskRepository.getSessionsInDateRange(
+        val sessions = pomodoroRepository.getSessionsInDateRange(
             today.minusDays(6).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
             System.currentTimeMillis()
         ).first()

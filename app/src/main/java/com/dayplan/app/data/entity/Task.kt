@@ -37,6 +37,7 @@ data class Task(
     val isImportant: Boolean = false,
     val estimatedPomodoros: Int = 0,
     val completedPomodoros: Int = 0,
+    val durationMinutes: Int? = null,
     val sortOrder: Int = 0,
     val createdAt: LocalDateTime = LocalDateTime.now(),
     val updatedAt: LocalDateTime = LocalDateTime.now(),

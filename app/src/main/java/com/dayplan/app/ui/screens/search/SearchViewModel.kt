@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
@@ -41,33 +40,25 @@ class SearchViewModel @Inject constructor(
 
     private val _query = MutableStateFlow("")
     private val _filters = MutableStateFlow(SearchFilters())
-    private val _isSearching = MutableStateFlow(false)
 
     private val debouncedQuery = _query
         .debounce(300L)
         .distinctUntilChanged()
 
     val uiState: StateFlow<SearchUiState> = combine(
+        _query,
         debouncedQuery,
         _filters,
-        _isSearching,
         taskRepository.getAllTasks()
-    ) { values ->
-        val query = values[0] as String
-        val filters = values[1] as SearchFilters
-        val isSearching = values[2] as Boolean
-        val allTasks = values[3] as List<*>
-        @Suppress("UNCHECKED_CAST")
-        val tasks = allTasks as List<Task>
-        val filtered = filterTasks(tasks, query, filters)
+    ) { currentQuery, debounced, filters, tasks ->
+        val filtered = filterTasks(tasks, debounced, filters)
+        val isSearching = currentQuery.isNotEmpty() && currentQuery != debounced
         SearchUiState(
-            query = _query.value,
+            query = currentQuery,
             results = filtered,
             isSearching = isSearching,
             filters = filters
         )
-    }.onEach {
-        _isSearching.value = false
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
@@ -76,7 +67,6 @@ class SearchViewModel @Inject constructor(
 
     fun search(query: String) {
         _query.value = query
-        _isSearching.value = true
     }
 
     fun setFilterPriority(priority: Priority?) {

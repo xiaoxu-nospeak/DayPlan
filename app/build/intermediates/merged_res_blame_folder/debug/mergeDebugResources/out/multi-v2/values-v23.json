@@ -1,20 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.dayplan.app-mergeDebugResources-73:/values-v23/values-v23.xml",
+            "outputFile": "com.dayplan.app-mergeDebugResources-72:/values-v23/values-v23.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\xuwen\\.gradle\\caches\\8.9\\transforms\\5c64072f721623f994f49d0ef5046eb5\\transformed\\work-runtime-2.10.0\\res\\values-v23\\values-v23.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,121",
-                        "endColumns": "65,62",
-                        "endOffsets": "116,179"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\xuwen\\.gradle\\caches\\8.9\\transforms\\621f25df20162a83435bd2ccb44452df\\transformed\\glance-appwidget-1.1.1\\res\\values-v23\\values-v23.xml",
+                    "source": "C:\\Users\\xuwen\\.gradle\\caches\\8.9\\transforms\\f1b339ab6022856e36a02efe8ed5eee7\\transformed\\glance-appwidget-1.1.1\\res\\values-v23\\values-v23.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
@@ -28,6 +18,16 @@
                         "startOffsets": "184",
                         "endColumns": "55",
                         "endOffsets": "235"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\xuwen\\.gradle\\caches\\8.9\\transforms\\7883ed8b9e2fd6ad935bb804be639218\\transformed\\work-runtime-2.10.0\\res\\values-v23\\values-v23.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,121",
+                        "endColumns": "65,62",
+                        "endOffsets": "116,179"
                     }
                 }
             ]
